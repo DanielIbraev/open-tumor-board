@@ -140,7 +140,7 @@ function show(k) {
   say.innerHTML = `After <b>${k}</b> more scan${k > 1 ? 's' : ''} (${mlabel(r.month)}), the two futures are ` +
     `${gap.toFixed(1)} mL apart, while one scan can wobble by ±${D.band.toFixed(1)} mL. Looking at all the new ` +
     `scans together picks the right future <b>${pct}%</b> of the time` +
-    (k === 1 ? '. One scan going up or down means very little.' : k >= D.k90 ? '. That is about as sure as a study would want.' : '.');
+    (k === 1 ? '. One scan going up or down means very little.' : k >= D.k90 ? '. That is the 90% mark.' : '.');
 }
 input.addEventListener('input', () => show(+input.value));
 show(1);
