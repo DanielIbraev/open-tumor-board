@@ -180,3 +180,11 @@ def test_password_gate_covers_the_tracker_too():
     assert not any('class="tk-kpis"' in m.value for m in at.markdown)
     at.switch_page("tracker.py").run()
     assert not any('class="tk-kpis"' in m.value for m in at.markdown)
+
+
+def test_first_tab_shows_the_qr_code_to_the_tracker():
+    assert (ROOT / "assets/qr-tracker.svg").read_text().startswith("<svg")
+    at = testing.AppTest.from_file(str(APP), default_timeout=90)
+    at.run()
+    card = next(m.value for m in at.markdown if 'class="qr"' in m.value)
+    assert "Scan to open the Tracker" in card and "Password in the chat" not in card   # no password set

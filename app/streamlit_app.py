@@ -53,11 +53,15 @@ def gate(password: str) -> None:
 
 
 _pw = demo_password()
-if _pw:
-    gate(_pw)
+locked = bool(_pw) and not st.session_state.get("unlocked")
+st.session_state["gated"] = bool(_pw)      # the first tab's QR card mentions the password then
 
+# Pages are registered before the gate, so a link (or the QR code) to /tracker still opens the
+# Tracker once the password is in. The tab bar stays hidden until then.
 nav = st.navigation([st.Page("story.py", title="The finding", icon=":material/menu_book:", default=True),
                      st.Page("tracker.py", title="Tracker", icon=":material/monitoring:",
                              url_path="tracker")],
-                    position="top")
+                    position="hidden" if locked else "top")
+if _pw:
+    gate(_pw)
 nav.run()

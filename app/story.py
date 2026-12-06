@@ -61,6 +61,17 @@ button, summary {{ font-family: {SERIF} !important; }}
 h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; margin-top: 2.6rem; }}
 .plate {{ font-variant: small-caps; letter-spacing: .18em; color: {INK_SOFT}; font-size: .85rem; margin: 2.2rem 0 -.9rem; }}
 .lede {{ font-size: 1.3rem !important; line-height: 1.5 !important; margin: .6rem 0 1rem; }}
+/* the opening: the banner on the left, a QR code on the right so people watching a shared screen can
+   open the Tracker on their phones. Hidden on narrow screens, where the reader is already on a phone. */
+.open-row {{ display: flex; gap: 1.6rem; align-items: flex-start; }}
+.open-row .words {{ flex: 1 1 auto; }}
+.open-row {{ align-items: center; }}
+.qr {{ flex: 0 0 12.5rem; border: 1px solid {RULE}; background: #FFFDF9; padding: .8rem .8rem .7rem;
+  text-align: center; }}
+.qr img {{ width: 100%; display: block; }}
+.qr p {{ margin: .5rem 0 0 !important; font-size: 1rem !important; line-height: 1.35 !important; }}
+.qr .k {{ font-style: italic; color: {INK_SOFT}; font-size: .9rem !important; }}
+@media (max-width: 640px) {{ .qr {{ display: none; }} }}
 .note {{ border-left: 3px solid {OCHRE}; padding: .6rem 1rem; background: {FOXING}; margin: .8rem 0 1.2rem; font-size: 1rem; }}
 .grid {{ display: grid; gap: .8rem; margin: .8rem 0 1rem; }}
 .g3 {{ grid-template-columns: repeat(3, 1fr); }} .g2 {{ grid-template-columns: repeat(2, 1fr); }}
@@ -268,8 +279,12 @@ def mark(kind: str) -> str:
 
 
 # ---------- opening --------------------------------------------------------------------------
-html(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
-             "and twenty dots for twenty scans"))
+_pw_note = '<br><span class="k">Password in the chat</span>' if st.session_state.get("gated") else ""
+html(f'<div class="open-row"><div class="words">'
+     + svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
+               "and twenty dots for twenty scans")
+     + f'</div><div class="qr">{svg_img(ROOT / "assets/qr-tracker.svg", "QR code that opens the Tracker")}'
+     f'<p><b>Try it on your phone</b><br>Scan to open the Tracker{_pw_note}</p></div></div>')
 html('<p class="lede">Dan has a brain tumor and has shared his data publicly. We measured his 20 '
      'brain scans the same way and found a slow rise too small to see from one scan to the next.</p>')
 html(f'<div class="note"><b>{DISCLAIMER}</b> Results go to Dan\'s family through the organizers, as '
