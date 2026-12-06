@@ -73,6 +73,7 @@ The method caught two of our own mistakes on the way. The first version found a 
 - [x] Literature check: 12 quotes from 9 papers, all verified ([`docs/METHODS.md`](docs/METHODS.md#literature-check-analyses02_mri_trendevidencepy))
 - [x] A demo page you can click through, with a live chart that recomputes the trend when you change a choice ([`app/streamlit_app.py`](app/streamlit_app.py))
 - [x] Demo page hosted on Streamlit Community Cloud (password, shared with reviewers)
+- [x] A Tracker tab that runs the same analysis as a tool: pick the measure, start date and scans, add a made-up next scan, see the checks, and download a one-page report. It also takes another patient's table of volumes ([`app/tracker.py`](app/tracker.py), [`docs/INPUTS.md`](docs/INPUTS.md))
 - [x] A written prediction for the next scans, and a research plan ([`docs/RESEARCH_PLAN.md`](docs/RESEARCH_PLAN.md))
 - [ ] Expert check of our region on two or three scans
 - [ ] Validation on public longitudinal glioma datasets
@@ -105,7 +106,7 @@ python analyses/02_mri_trend/run.py      # under a minute; writes results/ and r
 python analyses/02_mri_trend/evidence.py # needs internet; rechecks every citation
 python analyses/02_mri_trend/forecast.py # what the next scans should show, and when we'll know
 python assets/src/make_art.py            # redraws the three plates
-streamlit run app/streamlit_app.py       # the demo page, from results/ only
+streamlit run app/streamlit_app.py       # the demo page and the Tracker, from results/ only
 ```
 
 The data is published by Dan at [openastrocytoma.com](https://openastrocytoma.com).
@@ -122,7 +123,9 @@ otb/mri.py                     finds and loads the scans, flags the rough ones
 otb/mri_measure.py             cavity, swelling, density, mirror side
 otb/mri_trend.py               trend, smallest real change, verdict
 otb/evidence/pubmed.py         PubMed search and the word-for-word quote check
-app/streamlit_app.py           the demo page; reads results/ and runs/ only
+app/streamlit_app.py           the demo page: password, then two tabs; reads results/ and runs/ only
+app/story.py                   tab 1, the walkthrough of the finding
+app/tracker.py, tracker_core.py  tab 2, the Tracker (live recompute, report export, upload)
 results/                       the derived table, trend summary and figure
 runs/02_mri_trend.ks.json      every claim with its numbers, controls, open questions
 tests/                         fake data and fake brains only

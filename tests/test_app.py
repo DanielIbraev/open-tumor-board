@@ -64,7 +64,8 @@ def test_widgets_inline_their_data():
 
 
 def test_page_never_touches_private_data():
-    for f in (APP, ROOT / "app/widgets.py", ROOT / "app/explorer.html", ROOT / "app/checks.html"):
+    for f in (APP, ROOT / "app/story.py", ROOT / "app/tracker.py", ROOT / "app/tracker_core.py",
+              ROOT / "app/widgets.py", ROOT / "app/explorer.html", ROOT / "app/checks.html"):
         assert "data/private" not in f.read_text().replace("Never opens data/private/", ""), f
 
 
