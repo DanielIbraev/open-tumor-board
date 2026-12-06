@@ -10,3 +10,4 @@ streamlit>=1.40
 pytest>=8.0
 anthropic>=0.40
 nibabel>=5.2       # MRI loader tests
+scipy>=1.12        # trend maths, used by the app too

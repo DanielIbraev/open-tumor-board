@@ -1,0 +1,14 @@
+# The anatomical-atlas palette from docs/STYLE.md. Flat colours only.
+[theme]
+base = "light"
+primaryColor = "#9B3A2E"
+backgroundColor = "#EFE6D2"
+secondaryBackgroundColor = "#E3D5B8"
+textColor = "#2B231C"
+font = "serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

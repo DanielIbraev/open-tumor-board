@@ -67,7 +67,8 @@ The method caught two of our own mistakes on the way. The first version found a 
 - [x] Methods, findings and open questions written up
 - [x] Shuffle test, drift check and the sensitivity figure
 - [x] Literature check: 12 quotes from 9 papers, all verified ([`docs/METHODS.md`](docs/METHODS.md#literature-check-analyses02_mri_trendevidencepy))
-- [ ] A page to click through at the demo
+- [x] A demo page you can click through, with a live chart that recomputes the trend when you change a choice ([`app/streamlit_app.py`](app/streamlit_app.py))
+- [ ] Demo page hosted on Streamlit Community Cloud
 
 <details>
 <summary>Words you'll run into</summary>
@@ -96,6 +97,7 @@ pytest -q
 python analyses/02_mri_trend/run.py      # under a minute; writes results/ and runs/
 python analyses/02_mri_trend/evidence.py # needs internet; rechecks every citation
 python assets/src/make_art.py            # redraws the three plates
+streamlit run app/streamlit_app.py       # the demo page, from results/ only
 ```
 
 The data is published by Dan at [openastrocytoma.com](https://openastrocytoma.com).
@@ -112,6 +114,7 @@ otb/mri.py                     finds and loads the scans, flags the rough ones
 otb/mri_measure.py             cavity, swelling, density, mirror side
 otb/mri_trend.py               trend, smallest real change, verdict
 otb/evidence/pubmed.py         PubMed search and the word-for-word quote check
+app/streamlit_app.py           the demo page; reads results/ and runs/ only
 results/                       the derived table, trend summary and figure
 runs/02_mri_trend.ks.json      every claim with its numbers, controls, open questions
 tests/                         fake data and fake brains only
