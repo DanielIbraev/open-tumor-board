@@ -1,0 +1,8 @@
+# install only what your chosen analysis needs
+scanpy>=1.10        # 01 tumor fuel, 02 expression by state, 04 immune cold
+anndata>=0.10
+mhcflurry>=2.1      # 02 vaccine audit, class I binding (then: mhcflurry-downloads fetch)
+nibabel>=5.2        # 03 MRI trend
+scipy>=1.12
+liana>=1.0          # 04 ligand-receptor (optional)
+biomcp-python       # evidence engine: PubMed, trials, CIViC, OncoKB demo (check install name in step 0)

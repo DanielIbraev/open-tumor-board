@@ -1,0 +1,78 @@
+# ===== Patient data: NEVER commit. Raw data stays in data/private/ =====
+data/private/
+runs/private/
+**/private/
+# imaging (README terms: never repost any MRI files, including the NIfTI files)
+*.nii
+*.nii.gz
+*.dcm
+*.dicom
+DICOMDIR
+*.nrrd
+*.mha
+*.mgz
+# sequencing (raw reads and genomes are identifying)
+*.bam
+*.bai
+*.cram
+*.crai
+*.sam
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.vcf
+*.vcf.gz
+*.gvcf
+*.bcf
+*.maf
+*.cns
+*.cnr
+*.seg
+# single cell
+*.h5
+*.h5ad
+*.hdf5
+*.mtx
+*.mtx.gz
+*.loom
+*.zarr/
+*.cloupe
+barcodes.tsv.gz
+features.tsv.gz
+# clinical exports and records
+*.jsonl
+data/**/*.pdf
+data/**/*.csv
+data/**/*.xlsx
+data/**/*.docx
+*.zip
+*.tar.gz
+*.mp4
+# R / Python objects that may hold patient data
+*.rds
+*.RData
+*.rda
+*.pkl
+
+# ===== Secrets =====
+.env
+.env.*
+!.env.example
+*.key
+credentials*.json
+token*.json
+.streamlit/secrets.toml
+
+# ===== Python / tooling =====
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+
+# ===== Local-only =====
+graphify-out/
+GAMEPLAN.md

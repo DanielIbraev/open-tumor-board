@@ -1,0 +1,100 @@
+<div align="center">
+
+# 🧠 open-tumor-board
+
+**A reproducible, auditable analysis of one published question from an open grade 4 astrocytoma case**
+
+![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
+![App](https://img.shields.io/badge/app-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Data](https://img.shields.io/badge/patient%20data-never%20committed-success)
+![Status](https://img.shields.io/badge/status-in%20progress-orange)
+
+*Built at Sundai Hack 152 (Harvard, 6 Dec 2026) with Research to the People*
+
+**Data: Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**
+
+</div>
+
+> [!WARNING]
+> **Research prototype. Not medical advice.** Every finding here is a hypothesis for the care team, shared with the family through the organizers.
+
+---
+
+## The question
+
+Dan S. has an IDH-mutant (R132H) astrocytoma, CNS WHO grade 4, and has published his data so researchers can look for new targets and treatments. Radiology reads his brain MRIs by eye. We take one of his own published problems:
+
+> **MRI over time.** Across 20 aligned brain MRIs (Dec 2023 to Nov 2026), does the volume of FLAIR-bright tissue around the resection cavity, or its tissue density (ADC normalized to contralateral normal-appearing white matter), show a measurable trend once per-scan quality is accounted for?
+
+A "no" is still useful. It states how large a change must be before it beats scanner and protocol noise on these machines, which is the threshold his doctors would need for future scans.
+
+Full framing, data used and what a negative result looks like: [`docs/CASE.md`](docs/CASE.md).
+
+## How we keep it honest
+
+| Principle | What it means here |
+|---|---|
+| **One question** | One problem answered properly beats four half-finished ones |
+| **Negative controls** | Each analysis states what should happen if the method works, and reports what actually happened, failures included |
+| **Sensitivity** | The result is rerun under alternative thresholds and normalizations |
+| **Per-scan quality** | 1.5 T vs 3 T and thick-slice scans can mimic change, so quality sits next to every number |
+| **Auditable knowledge state** | Every number traces to a `Claim` with method and provenance in `runs/<name>.ks.json` |
+| **Verified evidence** | PubMed citations are checked with esummary and verbatim snippet matching; failures are dropped and counted |
+
+The structure follows [OpenScientist](https://openscientist.io) (Berkeley Lab / C-BRAIN, *Nature Medicine* 2026): one question, iterations, hypotheses with status, negative controls.
+
+## Progress
+
+- [x] Repo scaffold, privacy guards, tests
+- [x] Problem chosen and framed ([`docs/CASE.md`](docs/CASE.md))
+- [x] Data shapes recorded without reading values ([`docs/DATA_SHAPES.md`](docs/DATA_SHAPES.md))
+- [ ] Loader + synthetic-fixture tests
+- [ ] Core measurement: FLAIR volume and normalized ADC per scan
+- [ ] Negative controls and sensitivity
+- [ ] Methods, findings, open questions
+- [ ] Evidence pass
+- [ ] Streamlit page
+
+## Repository layout
+
+```
+otb/                     core library
+├── schema.py            KnowledgeState, Claim, Hypothesis, NegativeControl, OpenQuestion
+├── tables.py            header/shape inspection without values, result writer with credit line
+└── evidence/pubmed.py   PubMed search, PMID verification, verbatim snippet check, design grading
+analyses/<name>/run.py   one script per problem → results/ + runs/<name>.ks.json
+app/streamlit_app.py     reads results/ only
+docs/                    CASE, METHODS, FINDINGS, OPEN_QUESTIONS, DATA_TERMS, DATA_SHAPES
+tests/                   privacy, evidence, and per-analysis tests on synthetic fixtures
+scripts/                 pre-commit guard that blocks patient data
+```
+
+## Reproduce
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -r requirements-analyses.txt
+cp scripts/check_no_private.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# place the files listed in docs/CASE.md into data/private/ (not in this repo)
+python analyses/02_mri_trend/run.py
+pytest -q
+streamlit run app/streamlit_app.py
+```
+
+The case data is published by the patient at [openastrocytoma.com](https://openastrocytoma.com). It is **not** in this repository.
+
+## Data terms
+
+- Raw reads and MRI files, NIfTI included, are **never** reposted. `.gitignore` and a pre-commit hook block them.
+- Only derived, aggregate results (curves, group means, figures) live in `results/`.
+- Nothing patient-level is sent to any API. Only public strings (gene, drug and disease names) are.
+- Findings go to the family through the organizers. The care team is never contacted directly.
+
+Full terms and how this repo complies: [`docs/DATA_TERMS.md`](docs/DATA_TERMS.md).
+
+## Credit
+
+Data: **Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**. Data generated by UCSF, CeGaT/CeCurio, BostonGene, BillionToOne, Guardant, Personalis, Ambry Genetics, Quest, LabCorp and Valius Sciences. Interpretations in the original reports belong to those labs.
+
+Built by [Daniel Ibraev](https://github.com/DanielIbraev) at Sundai Hack 152.

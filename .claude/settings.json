@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/*.nii)",
+      "Read(**/*.nii.gz)",
+      "Read(**/*.dcm)",
+      "Read(**/*.bam)",
+      "Read(**/*.cram)",
+      "Read(**/*.fastq*)",
+      "Read(**/*.jsonl)",
+      "Read(**/Clinical-notes*)",
+      "Read(**/*Thyroid*/**)",
+      "Read(**/*.mp4)",
+      "Read(./.env)",
+      "Edit(./data/private/**)",
+      "Write(./data/private/**)",
+      "Bash(rm -rf ./data/private*)",
+      "Bash(git push --force*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git add -f*)"
+    ]
+  }
+}
