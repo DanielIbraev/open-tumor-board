@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import hmac
+import importlib
 import os
 import json
 import re
@@ -24,7 +25,13 @@ import streamlit.components.v1 as components
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "app"))
+import otb.mri_trend  # noqa: E402
 import widgets  # noqa: E402
+
+# Streamlit reloads edited modules under app/ only. After a git pull on Streamlit Cloud, the
+# server would keep the old analysis code from otb/ in memory, so reload it on every run
+# (it's small and has no side effects). widgets.mt is the same module object, updated in place.
+importlib.reload(otb.mri_trend)
 
 RESULTS = ROOT / "results"
 KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
