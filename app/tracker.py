@@ -130,6 +130,55 @@ table.tk-table {{ border-collapse: collapse; width: 100%; font-size: .87rem; min
   border-bottom: 1px solid {RULE}; padding-bottom: .2rem; }}
 .st-key-report p, .st-key-report li, .st-key-report td, .st-key-report th {{ font-size: .86rem !important; }}
 .tk-eyebrow, .tk-title, .tk-sub {{ max-width: none !important; }}
+/* calm reruns: Streamlit fades every element while it recalculates and shows a running icon.
+   Keep everything solid, and hold the chart's and the section's space so nothing below jumps. */
+[data-stale="true"] {{ opacity: 1 !important; transition: none !important; }}
+[data-testid="stStatusWidget"] {{ visibility: hidden !important; }}
+.st-key-chartslot {{ min-height: 430px; }}
+.st-key-secbox {{ min-height: 560px; }}
+.tk-answer {{ min-height: 6.9rem; }}
+.tk-kpi .s {{ min-height: 2.1em; }}
+@media (max-width: 1050px) {{ .tk-answer {{ min-height: 8.4rem; }} }}
+.tk-hint .short {{ display: none; }}
+
+/* phones: the answer and the chart first, then the tiles, the settings and the sections */
+@media (max-width: 640px) {{
+  [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(.tk-kpis) {{ order: 1; }}
+  [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(.st-key-controls) {{ order: 2; }}
+  [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > .st-key-section,
+  [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(.st-key-secbox),
+  [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(.tk-foot) {{ order: 3; }}
+  .tk-eyebrow {{ display: none; }}
+  .tk-sub {{ font-size: .84rem; }}
+  .tk-badge {{ font-size: .7rem; padding: .18rem .6rem; }}
+  .tk-answer {{ flex-direction: column; gap: .4rem; padding: .8rem .9rem; margin: .6rem 0; min-height: 8.4rem; }}
+  .tk-answer .more {{ display: none; }}
+  .tk-kpis {{ gap: .5rem; margin: .7rem 0; }}
+  .tk-kpi {{ padding: .6rem .7rem; }}
+  .tk-kpi .v {{ font-size: 1.2rem; }}
+  .tk-kpi .s {{ display: none; }}
+  .tk-kpi:nth-child(5) {{ grid-column: span 2; }}
+  .tk-hint .long {{ display: none; }} .tk-hint .short {{ display: inline; }}
+  .tk-cardhead .t {{ font-size: .95rem; }}
+  .tk-legend {{ font-size: .7rem; gap: .15rem .6rem; }}
+  .st-key-controls::before {{ content: "Settings"; font-weight: 650; font-size: .95rem; color: {INK}; }}
+  .st-key-controls {{ gap: .6rem !important; }}
+  .st-key-controls [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: .6rem .8rem !important; }}
+  .st-key-controls [data-testid="stColumn"] {{ flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }}
+  .st-key-controls [data-testid="stColumn"]:nth-child(2) {{ flex-basis: 100% !important; order: -2; }}
+  .st-key-controls [data-testid="stColumn"]:nth-child(3) {{ flex-basis: 100% !important; order: -1; }}
+  .st-key-controls [data-testid="stColumn"]:nth-child(4) {{ flex-basis: 100% !important; order: 1; }}
+  .st-key-section [data-testid="stButtonGroup"] > div {{ flex-wrap: nowrap !important; overflow-x: auto;
+    scrollbar-width: none; }}
+  .st-key-section [data-testid="stButtonGroup"] button {{ flex: 0 0 auto; padding-left: .5rem; padding-right: .5rem; }}
+  .st-key-section [data-testid="stButtonGroup"] button p {{ font-size: .82rem; }}
+  /* the scans table: date, value, status and the step from the previous scan */
+  table.tk-table {{ min-width: 0; font-size: .82rem; }}
+  .tk-table th:nth-child(2), .tk-table td:nth-child(2), .tk-table th:nth-child(6), .tk-table td:nth-child(6),
+  .tk-table th:nth-child(7), .tk-table td:nth-child(7), .tk-table .bar {{ display: none; }}
+  .tk-table th, .tk-table td {{ padding-left: .5rem; padding-right: .5rem; }}
+  .tk-table th {{ white-space: normal; }}
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -163,7 +212,7 @@ st.session_state.setdefault("wi_k", 1)
 head = st.empty()
 
 # ---------- controls ----------------------------------------------------------------------------
-with st.container(border=True):
+with st.container(border=True, key="controls"):
     c_src, c_meas, c_start, c_rough, c_layers = st.columns([1.4, 1.85, 2.0, 1.55, 0.95],
                                                            vertical_alignment="bottom")
     source = c_src.segmented_control("Data", ["Dan S.", "Your table"], default="Dan S.",
@@ -233,22 +282,26 @@ def f(x: float | None, n: int = nd, sign: bool = True) -> str:
 
 
 def chart_key() -> str:
-    return f"tk_chart_{st.session_state.chart_ver}"
+    return "tk_chart"        # never changes, so the chart is updated in place and never redrawn
 
 
 def on_chart_click() -> None:
-    """A click on a scan flips it: in the trend -> left out, left out -> back in. Then the chart
-    gets a fresh key, which clears plotly's own selection highlight."""
+    """A click on a scan flips it: in the trend -> left out, left out -> back in.
+
+    Each dot's id is "day:version", and the version moves on after every click. So clicking the
+    same dot again is always a new selection (and a new event), while the chart itself stays put."""
     ev = st.session_state.get(chart_key()) or {}
     picked = (ev.get("selection") or {}).get("pick") or []
     flipped = set(st.session_state.get(TKEY, []))
     ok = set(st.session_state.get("tk_valid", []))
+    ver = str(st.session_state.chart_ver)
     for p in picked:
         try:
-            d = int(p.get("day"))
+            day, v = str(p.get("uid")).split(":")
+            d = int(day)
         except (AttributeError, TypeError, ValueError):
             continue
-        if d in ok:
+        if v == ver and d in ok:
             flipped ^= {d}
     st.session_state[TKEY] = sorted(flipped)
     st.session_state.chart_ver += 1
@@ -259,7 +312,7 @@ answer_slot = st.container()
 tiles_slot = st.container()
 with st.container(border=True, key="chartcard"):
     chart_head = st.container()
-    chart_slot = st.container()
+    chart_slot = st.container(key="chartslot")
     flipped = st.multiselect(
         "Changed by hand", valid, key=TKEY, format_func=lambda d: f"{on_date(d):%d %b %Y}",
         placeholder="None yet. Click a dot to change one",
@@ -267,7 +320,7 @@ with st.container(border=True, key="chartcard"):
              "Remove it here, or click the dot again, to undo.")
 section = st.segmented_control("Section", SECTIONS, default="Scans", required=True, key="section",
                                format_func=lambda s: s, label_visibility="collapsed")
-sec_box = st.container()
+sec_box = st.container(key="secbox")
 
 # ---------- the analysis: once without the made-up scan, once with it -----------------------------
 base_view = tc.View(settle=settle, with_rough=with_rough, toggled=frozenset(flipped), surgery=surgery)
@@ -309,12 +362,14 @@ else:
     else:
         sentence = (f"<b>No clear direction</b> since {since}: the range of trends, {f(a['lo'])} to "
                     f"{f(a['hi'])} {per_yr}, includes zero.")
+    more = ""                        # the extra sentences, hidden on a phone
     if np.isfinite(a["mdc"]) and abs(a["slope"]) < a["mdc"]:
-        sentence += (f" A year of it is smaller than the {f(a['mdc'], sign=False)} {u_short} two scans must differ by "
+        more += (f" A year of it is smaller than the {f(a['mdc'], sign=False)} {u_short} two scans must differ by "
                      "to show a real change, so it only shows across many scans.")
     if a["k90"] and a["verdict"] in ("rising", "falling"):
-        sentence += (f" About <b>{a['k90']} more scans (around {a['by90']:%b %Y})</b> tell whether it keeps "
+        more += (f" About <b>{a['k90']} more scans (around {a['by90']:%b %Y})</b> tell whether it keeps "
                      "going or levels off.")
+    sentence += f'<span class="more">{more}</span>'
 answer_slot.markdown(f'<div class="tk-answer" style="--vc:{vc}"><span class="tag">{vt}</span>'
                      f'<div>{sentence}</div></div>', unsafe_allow_html=True)
 
@@ -429,6 +484,17 @@ STAR = ("M0,-1L0.24,-0.33L0.95,-0.31L0.38,0.12L0.59,0.81L0,0.4L-0.59,0.81L-0.38,
         "L-0.24,-0.33Z")
 
 
+def y_top() -> float:
+    """Top of the y axis, from the scans on view (and a made-up scan, if shown), rounded up. It stays
+    the same while scans are clicked in and out, so the chart keeps its place; lines that run
+    higher are clipped at the top."""
+    on_view = series if show_early else series[series["day"] >= settle - 1]
+    vals = list(on_view["value"].dropna()) + ([wi_val] if wi_on and wi_val is not None else [])
+    top = max(vals) * 1.12 if vals and max(vals) > 0 else 1.0
+    step = 10 ** np.floor(np.log10(top)) / 5
+    return float(np.ceil(top / step) * step)
+
+
 def build_chart() -> alt.LayerChart:
     """The main chart, in Vega-Lite: a click on a scan is a native event there, so clicking a dot
     reliably flips it in or out of the trend (on a phone, a tap does the same)."""
@@ -436,7 +502,8 @@ def build_chart() -> alt.LayerChart:
     pts = pd.DataFrame({"date": [ts(d) for d in shown["day"]], "value": shown["value"].to_numpy(),
                         "status": shown["status"].to_numpy(), "day": shown["day"].astype(int).to_numpy(),
                         "notes": shown["flags"].fillna("").to_numpy(),
-                        "action": [CLICK[k] for k in shown["status"]]})
+                        "action": [CLICK[k] for k in shown["status"]],
+                        "uid": [f"{int(d)}:{st.session_state.chart_ver}" for d in shown["day"]]})
     layers, ys = [], list(pts["value"])
     if "slope" in a:
         u = s[s["used"]]
@@ -446,14 +513,14 @@ def build_chart() -> alt.LayerChart:
         g = pd.DataFrame({"date": [ts(d) for d in grid], "y": yl})
         if show_band and np.isfinite(a["band"]):
             g["blo"], g["bhi"] = yl - a["band"], yl + a["band"]
-            layers.append(alt.Chart(g).mark_area(color=INDIGO, opacity=.07).encode(x="date:T", y="blo:Q", y2="bhi"))
+            layers.append(alt.Chart(g).mark_area(color=INDIGO, opacity=.07, clip=True).encode(x="date:T", y="blo:Q", y2="bhi"))
             ys += list(g["bhi"])
         if show_fan:
             yrs = u["day"].to_numpy(float) / 365.25
             xm, ym = float(np.median(yrs)), float(np.median(u["value"]))
             g["flo"] = ym + a["lo"] * (grid / 365.25 - xm)
             g["fhi"] = ym + a["hi"] * (grid / 365.25 - xm)
-            layers.append(alt.Chart(g).mark_area(color=OXBLOOD, opacity=.11).encode(x="date:T", y="flo:Q", y2="fhi"))
+            layers.append(alt.Chart(g).mark_area(color=OXBLOOD, opacity=.11, clip=True).encode(x="date:T", y="flo:Q", y2="fhi"))
             ys += list(g["fhi"])
         layers.append(alt.Chart(g).mark_line(color=OXBLOOD, strokeWidth=3).encode(x="date:T", y="y:Q"))
         if show_paths and a["rows"]:
@@ -465,24 +532,26 @@ def build_chart() -> alt.LayerChart:
                               "path": "keeps rising"}),
                 pd.DataFrame({"date": [ts(d) for d in fd], "y": a["level"], "path": "levels off"})])
             ys += list(paths["y"])
-            layers.append(alt.Chart(paths).mark_line(strokeWidth=2).encode(
+            layers.append(alt.Chart(paths).mark_line(strokeWidth=2, clip=True).encode(
                 x="date:T", y="y:Q", detail="path:N",
                 color=alt.Color("path:N", scale=alt.Scale(domain=["to today", "keeps rising", "levels off"],
                                                           range=[OXBLOOD, OXBLOOD, VERDIGRIS]), legend=None),
                 strokeDash=alt.StrokeDash("path:N", scale=alt.Scale(domain=["to today", "keeps rising", "levels off"],
                                                                     range=[[2, 3], [7, 4], [7, 4]]), legend=None)))
-            if a["k90"] and a["k90"] <= 12:
-                r90 = pd.DataFrame({"date": [ts(a["today"] + a["k90"] * a["every"])],
-                                    "label": [f"90% sure · {a['by90']:%b %Y}"]})
-                layers.append(alt.Chart(r90).mark_rule(color=INK_SOFT, strokeDash=[2, 3]).encode(x="date:T"))
-                layers.append(alt.Chart(r90).mark_text(align="right", baseline="bottom", dx=-4, dy=-4, fontSize=11,
-                                                       color=INK_SOFT).encode(x="date:T", y=alt.datum(0), text="label:N"))
+            # always drawn (empty when out of reach), so a click never changes the chart's layers
+            r90 = pd.DataFrame({"date": [ts(a["today"] + a["k90"] * a["every"])],
+                                "label": [f"90% sure · {a['by90']:%b %Y}"]}) \
+                if a["k90"] and a["k90"] <= 12 else pd.DataFrame({"date": pd.Series([], dtype="datetime64[ns]"),
+                                                                    "label": pd.Series([], dtype=str)})
+            layers.append(alt.Chart(r90).mark_rule(color=INK_SOFT, strokeDash=[2, 3]).encode(x="date:T"))
+            layers.append(alt.Chart(r90).mark_text(align="right", baseline="bottom", dx=-4, dy=-4, fontSize=11,
+                                                   color=INK_SOFT).encode(x="date:T", y=alt.datum(0), text="label:N"))
     if show_healthy and shown["mirror"].notna().any():
         h = shown[~shown["what_if"] & (shown["day"] >= 0)]
         hd = pd.DataFrame({"date": [ts(d) for d in h["day"]], "y": h["mirror"].to_numpy()})
         layers.append(alt.Chart(hd).mark_line(color=GREY, strokeWidth=1.4, point=alt.OverlayMarkDef(color=GREY, size=20))
                       .encode(x="date:T", y="y:Q"))
-    ytop = float(np.nanmax(ys)) * 1.1 if ys else 1.0
+    ytop = y_top()
     if show_tx and source == "Dan S.":
         groups: list[list] = []          # treatments within two months share one label
         for name, months in widgets.TREATMENTS:
@@ -501,7 +570,7 @@ def build_chart() -> alt.LayerChart:
             layers.append(alt.Chart(tx).mark_text(angle=270, align="right", baseline="bottom", dx=-4, dy=-3,
                                                   fontSize=10, color=PLUM)
                           .encode(x="date:T", y=alt.datum(ytop), text="label:N"))
-    pick = alt.selection_point(name="pick", fields=["day"], on="click", clear=False, empty=False)
+    pick = alt.selection_point(name="pick", fields=["uid"], on="click", clear=False, empty=False)
     layers.append(alt.Chart(pts).mark_point(filled=True, strokeWidth=2.2, opacity=1, cursor="pointer").encode(
         x=alt.X("date:T", title=None, axis=alt.Axis(format="%b %Y", tickCount={"interval": "month", "step": 4}, labelOverlap="greedy", labelColor=INK_SOFT, tickColor=RULE,
                                                     domainColor=RULE, gridColor="#F0EADF", labelFontSize=11)),
@@ -546,7 +615,8 @@ if wi_on:
 chart = build_chart()
 with chart_head:
     html(f'<div class="tk-cardhead"><span class="t">{measure}</span>'
-         f'<span class="tk-hint">☝ Click a dot to take it out of the trend, or put it back</span></div>'
+         f'<span class="tk-hint">☝ <span class="long">Click a dot to take it out of the trend, or put it back</span>'
+         f'<span class="short">Tap a dot to take it out, or put it back</span></span></div>'
          '<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in legend) + "</div>")
 with chart_slot:
     st.altair_chart(chart, key=chart_key(), on_select=on_chart_click, selection_mode=["pick"], theme=None,
