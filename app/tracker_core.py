@@ -49,8 +49,8 @@ FLAG_TEXT = {
 }
 
 # Status of each scan in the current view, in the order the table legend lists them.
-USED, ROUGH, SETTLING, BEFORE, LEFT_OUT, WHAT_IF = (
-    "in trend", "rougher scan", "settling", "before surgery", "left out", "what-if")
+USED, ADDED, ROUGH, SETTLING, BEFORE, LEFT_OUT, WHAT_IF = (
+    "in trend", "added by you", "rougher scan", "settling", "before surgery", "left out by you", "what-if")
 
 
 def on_date(day: float, surgery: date = SURGERY) -> date:
@@ -136,7 +136,7 @@ class View:
     """The user's choices."""
     settle: int = mt.SETTLE_DAYS
     with_rough: bool = False
-    left_out: frozenset[int] = frozenset()
+    toggled: frozenset[int] = frozenset()         # scans the user flipped: in -> out, out -> in
     what_if: tuple[int, float] | None = None      # (day, value) of a made-up next scan
     what_if_counts: bool = False                  # put the made-up scan into the trend
     surgery: date = SURGERY                       # day 0, for turning days into dates
@@ -152,21 +152,25 @@ def label(series: pd.DataFrame, view: View) -> pd.DataFrame:
                                          "flagged": False, "flags": "made up", "what_if": True}])],
                       ignore_index=True).sort_values("day", kind="stable").reset_index(drop=True)
 
-    def status(r) -> str:
+    def default(r) -> str:
         if r.what_if:
             return WHAT_IF
         if r.day < 0:
             return BEFORE
         if r.day < view.settle:
             return SETTLING
-        if r.day in view.left_out:
-            return LEFT_OUT
         if r.flagged and not view.with_rough:
             return ROUGH
         return USED
 
+    def status(r) -> str:
+        d = default(r)
+        if r.day in view.toggled and d not in (WHAT_IF, BEFORE):
+            return LEFT_OUT if d == USED else ADDED
+        return d
+
     s["status"] = [status(r) for r in s.itertuples()]
-    s["used"] = (s["status"] == USED) | ((s["status"] == WHAT_IF) & view.what_if_counts)
+    s["used"] = s["status"].isin([USED, ADDED]) | ((s["status"] == WHAT_IF) & view.what_if_counts)
     s["date"] = [on_date(d, view.surgery) for d in s["day"]]
     return s
 
@@ -276,6 +280,8 @@ def report_markdown(name: str, measure: str, unit: str, view: View, a: dict, ste
     """A one-page summary to take to an appointment. Plain words, every number with its range."""
     u = "mL" if unit == "mL" else ""
     per = f"{u} a year".strip()
+    st_by_day = dict(zip(steps["day"], steps["status"]))
+    hand = ", ".join(f"{on_date(d, view.surgery)} ({st_by_day.get(d, 'changed')})" for d in sorted(view.toggled))
     lines = [f"# MRI trend summary: {name}", "",
              f"**{DISCLAIMER}** A question for the care team, not a diagnosis. {CREDIT if name.startswith('Dan') else ''}".rstrip(),
              "", f"Made {made:%d %b %Y} with open-tumor-board (Tracker).", "",
@@ -283,7 +289,7 @@ def report_markdown(name: str, measure: str, unit: str, view: View, a: dict, ste
              f"- Measure: {measure}",
              f"- Counting starts {view.settle} days after surgery",
              f"- Rougher scans: {'counted' if view.with_rough else 'left out'}",
-             f"- Scans left out by hand: {', '.join(str(on_date(d, view.surgery)) for d in sorted(view.left_out)) or 'none'}",
+             f"- Scans changed by hand: {hand or 'none'}",
              ""]
     if "slope" not in a:
         lines += ["Too few scans in the trend to say anything. Add scans or change the settings."]

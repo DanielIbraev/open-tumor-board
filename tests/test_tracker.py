@@ -69,11 +69,16 @@ def test_robustness_matches_the_stored_sensitivity_table():
         assert r.n == row.n_scans and r.verdict == row.verdict, name
 
 
-def test_leaving_out_the_first_scan_matches_the_page(main):
-    s = tc.label(tc.from_results(SCANS, "f18"), tc.View(left_out=frozenset({180})))
-    a = tc.analyse(s)
-    assert a["n"] == 11 and a["verdict"] == "no trend found" and a["lo"] < 0
-    assert (s["status"] == tc.LEFT_OUT).sum() == 1
+def test_clicking_a_scan_flips_it_in_or_out(main):
+    _s, base = main
+    out = tc.label(tc.from_results(SCANS, "f18"), tc.View(toggled=frozenset({180})))
+    a = tc.analyse(out)
+    assert a["n"] == 11 and a["verdict"] == "no trend found" and a["lo"] < 0   # as the page says
+    assert (out["status"] == tc.LEFT_OUT).sum() == 1
+    both = tc.label(tc.from_results(SCANS, "f18"), tc.View(toggled=frozenset({180, 712})))
+    assert (both["status"] == tc.ADDED).sum() == 1 and both["used"].sum() == 12   # rough scan added
+    pre = tc.label(tc.from_results(SCANS, "f18"), tc.View(toggled=frozenset({-9})))
+    assert pre["used"].sum() == base["n"]          # scans before surgery can't be added
 
 
 def test_what_if_scan_is_drawn_but_only_counted_when_asked(main):
@@ -127,25 +132,42 @@ def _kpis(at) -> str:
     return " ".join(re.sub("<[^>]+>", " ", m).split())
 
 
+def _answer(at) -> str:
+    m = next(m.value for m in at.markdown if 'class="tk-answer"' in m.value)
+    return " ".join(re.sub("<[^>]+>", " ", m).split())
+
+
 def test_tracker_tab_runs_and_every_control_works():
     at = testing.AppTest.from_file(str(APP), default_timeout=120)
     at.run()
     at.switch_page("tracker.py").run()
     assert not at.exception
-    assert "+1.83 mL/yr Rising" in _kpis(at) and "8 scans" in _kpis(at)
+    assert "+1.83 mL/yr" in _kpis(at) and "8 scans" in _kpis(at) and "p = 0.029" in _kpis(at)
+    assert _answer(at).startswith("Rising") and "Jan 2028" in _answer(at)
     text = " ".join(m.value for m in at.markdown)
     assert tc.DISCLAIMER in text and tc.CREDIT in text
     for key in tc.MEASURES:
         at.selectbox(key="measure").set_value(key).run()
         assert not at.exception, key
+    at.selectbox(key="measure").set_value("f18").run()
     for settle in tc.SETTLE_CHOICES:
         at.segmented_control(key="settle").set_value(settle).run()
         assert not at.exception, settle
-    at.toggle(key="rough").set_value(True).run()
-    at.multiselect[0].select(236).run()
+    at.segmented_control(key="settle").set_value(180).run()
+    at.multiselect(key="toggled_Dan S.").select(180).run()          # what a click on that dot does
+    assert not at.exception and _answer(at).startswith("No clear trend")
+    at.multiselect(key="toggled_Dan S.").unselect(180).run()
+    assert _answer(at).startswith("Rising")
+    for sec in ("Next scans", "Checks", "Report", "Your data", "Scans"):
+        at.segmented_control(key="section").set_value(sec).run()
+        assert not at.exception, sec
+    at.segmented_control(key="section").set_value("Next scans").run()
     at.toggle(key="wi_on").set_value(True).run()
     at.toggle(key="wi_count").set_value(True).run()
-    assert not at.exception
+    assert not at.exception and "made-up scan" in " ".join(m.value for m in at.markdown)
+    at.segmented_control(key="section").set_value("Checks").run()     # the made-up scan stays on
+    assert not at.exception and "made-up scan" in " ".join(m.value for m in at.markdown)
+    at.toggle(key="rough").set_value(True).run()
     at.segmented_control(key="src").set_value("Your table").run()
     assert not at.exception and "made-up example" in at.info[0].value
 
