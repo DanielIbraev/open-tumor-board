@@ -24,7 +24,7 @@ Relative ADC sits at about 1.04 (4% above healthy tissue) with no trend: −0.00
 
 ## Does it hold up (c5, c6, c7, c8)
 
-We reran the trend eight times, changing one choice each time: the cut-off, the size of the region, when the trend starts, whether flagged scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between +1.4 and +2.1 mL a year in all of them. Six of the eight still call it rising. The other two widen until the interval touches zero: the loose 1.6 cut-off, where grey matter starts to count, and starting at 240 days, which leaves only 10 scans. Dropping any one scan gives slopes from +1.5 to +2.5, so no single scan carries it. Figure 2 is `results/mri_trend_sensitivity.png`.
+We reran the trend eight times, changing one choice each time: the cut-off, the size of the region, when the trend starts, whether flagged scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between +1.4 and +2.1 mL a year in all of them. Six of the eight still call it rising. The other two widen until the interval touches zero: the loose 1.6 cut-off, where grey matter starts to count, and starting at 240 days, which leaves only 10 scans. Dropping any one scan gives slopes from +1.5 to +2.5. One scan matters more than the rest: without the first settled scan (June 2024, the lowest value), the main interval runs from −0.02 to +2.86 and touches zero. Without it, the drift-checked measure (+0.62 to +3.02) and the version with the flagged scans (+0.51 to +3.04) still rise. Computed from `results/mri_trend_scans.csv` by `app/widgets.py` (`without_first_scan`), with the analysis's own trend function. Figure 2 is `results/mri_trend_sensitivity.png`.
 
 Shuffling the order of the scans 10,000 times gives a trend as steep as the real one 2.9% of the time (p = 0.029).
 
@@ -67,4 +67,4 @@ The explanations make different predictions, so the next scans can test them. Ra
 
 ## What this does not say
 
-It doesn't say the tumor is growing. Bright FLAIR near a treated cavity is swelling, scarring, radiation change or tumor, and this method can't tell them apart. ADC, which tends to fall where cells pack tightly, hasn't moved. The reports call every scan stable, and the August 2026 FET PET showed no uptake. The rise is a measurement for the radiologists to look at, phrased as a question in `docs/OPEN_QUESTIONS.md`.
+It doesn't say the tumor is growing. Bright FLAIR near a treated cavity is swelling, scarring, radiation change or tumor, and this method can't tell them apart. ADC, which tends to fall where cells pack tightly, hasn't moved. The case summary says no MRI has shown progression, and the August 2026 FET PET showed no uptake. The rise is a measurement for the radiologists to look at, phrased as a question in `docs/OPEN_QUESTIONS.md`.

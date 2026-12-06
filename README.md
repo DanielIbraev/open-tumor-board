@@ -7,9 +7,9 @@
 
 ## What this is
 
-Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with the last one, and so far every report has said nothing grew.
+Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with earlier scans, and so far every report has said nothing grew.
 
-He published all of his data so other people could work on it. We took one of the questions he asked: his 20 scans came from different machines with different settings, so is a change between two scans real, or is it the machine? We measure every scan the same way, against healthy tissue from the same scan, and work out how big a change has to be before you can believe it.
+He shared his data publicly so other people could work on it. We took one of the questions he asked: his 20 scans came from different machines with different settings, so is a change between two scans real, or is it the machine? We measure every scan the same way, against healthy tissue from the same scan, and work out how big a change has to be before you can believe it.
 
 ## What we found
 
@@ -19,7 +19,7 @@ He published all of his data so other people could work on it. We took one of th
 
 Around the hole left by surgery, the amount of tissue that looks bright on FLAIR (the setting where swelling and scarring show up) fell fast for six months after the operation. Since then it has crept up by about 1.8 mL a year. The uncertainty runs from 0.4 to 3.5 mL a year, so it is unlikely to be zero.
 
-That rise is too slow to see from one scan to the next. A single scan-to-scan change has to pass 4.1 mL before it stands out from the noise, and none of them does, which fits the reports calling each scan stable. The rise only shows when all twelve settled scans are lined up.
+That rise is too slow to see from one scan to the next. A single scan-to-scan change has to pass 4.1 mL before it stands out from the noise, and none of them does, which fits every report finding no progression. The rise only shows when all twelve settled scans are lined up.
 
 Water movement in the same area (ADC, which tends to drop where cells pack tightly) hasn't changed at all.
 
@@ -51,7 +51,7 @@ We checked 12 quotes from 9 PubMed papers, each one confirmed word for word agai
   <img src="results/mri_trend_sensitivity.png" alt="Figure 2: the trend redone under eight alternative choices, all between +1.4 and +2.1 mL a year, and a histogram of 10,000 shuffled scan orders with the real trend in the far tail" width="100%">
 </p>
 
-We reran the trend eight times, each time changing one choice: the brightness cut-off, the size of the region, when the trend starts, whether the lower-quality scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between 1.4 and 2.1 mL a year every time. In two of the eight the uncertainty widens enough to include zero. Dropping any single scan doesn't change the story.
+We reran the trend eight times, each time changing one choice: the brightness cut-off, the size of the region, when the trend starts, whether the lower-quality scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between 1.4 and 2.1 mL a year every time. In two of the eight the uncertainty widens enough to include zero. Dropping any single scan keeps the slope between 1.5 and 2.5 mL a year, but one scan matters more than the rest: without the first settled scan (June 2024, the lowest), the main range reaches zero. The drift-checked measure and the version with the lower-quality scans still rise without it. The next scans decide it.
 
 Then we shuffled the order of the scans 10,000 times. A shuffled order gives a trend as steep as the real one 2.9% of the time.
 

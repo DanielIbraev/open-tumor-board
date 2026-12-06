@@ -479,8 +479,8 @@ def main() -> None:
               caveats=common_caveats),
         Claim(id="c3", statement=f"A single scan-to-scan change has to exceed "
               f"{f['smallest_real_change']:.1f} mL to stand out from measurement noise. The whole "
-              f"drift over the window is {f['change_vs_noise']:.1f} times that, so no single pair "
-              f"of scans shows it; it only appears across the series.",
+              f"drift over the window is {f['change_vs_noise']:.1f} times that, so one comparison of two "
+              f"scans can't reliably show it; it shows across the series.",
               value={"mdc95_ml": f["smallest_real_change"], "change_vs_noise": f["change_vs_noise"]},
               method="1.96 x 1.4826 x MAD of successive differences.",
               caveats=["Real change between scans is included in the differences, so this is "

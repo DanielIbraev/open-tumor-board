@@ -127,6 +127,25 @@ def checks_html(scans: pd.DataFrame, sens: pd.DataFrame) -> str:
     return _fill("checks.html", checks_payload(scans, sens))
 
 
+def without_first_scan(scans: pd.DataFrame) -> dict:
+    """The trend with the first settled scan left out, for the main measure and two others.
+
+    The main trend leans on that scan (it is the lowest settled value), so the page says what
+    happens without it. Same Theil-Sen and verdict as the analysis, from results/ only."""
+    post = scans[~scans["pre_resection"].astype(bool)]
+    out = {}
+    for key, col, mask in [("main", "flair_ml_t1.8", "in_trend_unflagged"),
+                           ("drift", "flair_ml_driftcorr", "in_trend_unflagged"),
+                           ("all", "flair_ml_t1.8", "in_trend")]:
+        t = post[post[mask].astype(bool)].sort_values("days_since_surgery")
+        first = int(t["days_since_surgery"].iloc[0])
+        t = t.iloc[1:]
+        tr = mt.theil_sen(t["days_since_surgery"].to_numpy(float), t[col].to_numpy(float))
+        out[key] = {"n": int(tr["n"]), "slope": _num(tr["slope_per_year"]), "lo": _num(tr["lo"]),
+                    "hi": _num(tr["hi"]), "verdict": mt.verdict(tr), "first_day": first}
+    return out
+
+
 def forecast_payload(scans: pd.DataFrame, fc: pd.DataFrame, c9: dict) -> dict:
     """The next-scans chart: the settled scans, the trend line through the clean ones, and the two
     paths from results/mri_trend_forecast.csv. Accuracy and dates come from that table and claim c9,

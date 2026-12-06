@@ -97,3 +97,14 @@ def test_forecast_chart_matches_the_forecast_table_and_claim_c9():
     assert first_80["k"] == c9["scans_for_80"]
     assert all(p["day"] >= 180 for p in d["points"]) and sum(p["flagged"] for p in d["points"]) == 3
     assert "/*__DATA__*/null" not in widgets.forecast_html(SCANS, fc, c9)
+
+
+def test_without_first_scan_agrees_with_leave_one_out_and_is_stated_honestly():
+    """The page says the main range reaches zero without the first settled scan. Check that this
+    matches the analysis's own leave-one-out bounds and that the other two measures still rise."""
+    c7 = next(c for c in KS["claims"] if c["id"] == "c7")["value"]
+    d = widgets.without_first_scan(SCANS)
+    assert d["main"]["first_day"] == 180 and d["main"]["n"] == 11
+    assert c7["leave_one_out"][0] - 0.01 <= d["main"]["slope"] <= c7["leave_one_out"][1] + 0.01
+    assert d["main"]["verdict"] == "no trend found" and d["main"]["lo"] < 0
+    assert d["drift"]["verdict"] == "rising" and d["all"]["verdict"] == "rising"

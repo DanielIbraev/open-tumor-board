@@ -71,7 +71,7 @@
 <body>
 <div id="app">
   <div class="steps">
-    <button data-step="1"><b>1</b>One scan vs the last</button>
+    <button data-step="1"><b>1</b>One scan to the next</button>
     <button data-step="2"><b>2</b>All the scans together</button>
     <button data-step="3"><b>3</b>Change our choices</button>
   </div>
@@ -196,7 +196,7 @@ const NOTES = {
          'Small steps, mostly one way, add up.'),
 };
 const LEDE = {
-  1: 'Each scan against the one before, the way a radiologist reads them. A change has to leave the shaded band to count. None does.',
+  1: 'Each scan next to the one before. A step has to leave the shaded band to count as real. None does.',
   2: 'All twelve settled scans at once. Small steps, mostly up.',
   3: 'Change one choice and the chart redraws. The hollow marker stays on our main answer.',
 };
@@ -398,11 +398,11 @@ function text(g) {
   if (ui.step === 1) {
     const d = g.pair.diff;
     say = `Scan at month ${g.pair.x0.toFixed(0)} vs month ${g.pair.x1.toFixed(0)}: <b>${fmt(d, 1)} mL</b>. ` +
-          `It would need to pass ±${g.pair.mdc.toFixed(1)} mL to count, so it reads as <b>stable</b>.`;
+          `It would need to pass ±${g.pair.mdc.toFixed(1)} mL to count, so on its own it is <b>noise-sized</b>.`;
     $('pairCount').textContent = `pair ${g.meta.pIdx + 1} of ${g.meta.nPairs}`;
   } else if (ui.step === 2) {
     say = `Together the twelve scans are ${vw}: <b>${fmt(tr.slope, 2)} mL a year</b> (95% ${fmt(tr.lo, 2)} to ${fmt(tr.hi, 2)}). ` +
-          `Over 1.9 years that adds up to about ${g.meter.rise.toFixed(1)} mL, still under the ${tr.mdc.toFixed(1)} mL one pair of scans could show.`;
+          `Over 1.9 years that adds up to about ${g.meter.rise.toFixed(1)} mL, still under the ${tr.mdc.toFixed(1)} mL a change between two scans needs before it counts.`;
   } else {
     const u = adc ? ' a year' : ' mL a year', d = adc ? 3 : 2;
     const main = D.trends[adc ? 'adc|180|0' : D.main];

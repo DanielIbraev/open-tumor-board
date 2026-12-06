@@ -75,7 +75,7 @@ Spearman ρ between our post-operative bright FLAIR volume and the viewer's stri
 3. The main scan set is the settled scans with no quality flag: 12 scans over 1.9 years. The sensitivity set adds the 3 flagged settled scans (15 scans, 2.4 years).
 4. The trend is the Theil-Sen slope (the median of all pairwise slopes), with its 95% interval from `scipy.stats.theilslopes`. With 12 points, one odd scan can't drag it the way it drags a least-squares line.
 5. The smallest real change (MDC95) is 1.96 × 1.4826 × the median absolute deviation of the differences between consecutive scans. A difference between two scans carries the error of both, so this is the 95% bar for one scan-to-scan step. Real change between scans also lands in the differences, so the bar is, if anything, too high.
-6. `change_vs_noise` is the whole drift over the window (slope × years) divided by that bar. Below 1, no single pair of scans can show the drift; it appears only across the series.
+6. `change_vs_noise` is the whole drift over the window (slope × years) divided by that bar. Below 1, the drift is smaller than one comparison of two scans can reliably show, so it shows clearly only across the series. A single pair can still pass the bar by chance plus drift: in the main series 5 of 66 pairs do, all of them pairs with the first settled scan.
 
 | Constant | Value | Why | If you move it |
 |---|---|---|---|

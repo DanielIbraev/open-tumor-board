@@ -37,6 +37,7 @@ KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
 DISCLAIMER = "Research prototype. Not medical advice."
 CREDIT = "Data: Dan S. / openastrocytoma.com"
 REPO = "https://github.com/DanielIbraev/open-tumor-board"
+SURGERY = "2023-12-28"  # docs/CASE.md; days_since_surgery counts from here
 
 # docs/STYLE.md
 PARCHMENT, FOXING, INK, INK_SOFT, RULE = "#EFE6D2", "#E3D5B8", "#2B231C", "#5E5044", "#B8A684"
@@ -161,6 +162,11 @@ def checks(scans: pd.DataFrame, sens: pd.DataFrame, version: float) -> str:
 def forecast(scans: pd.DataFrame, version: float) -> str:
     fc = pd.read_csv(RESULTS / "mri_trend_forecast.csv", comment="#")
     return widgets.forecast_html(scans, fc, claims["c9"]["value"])
+
+
+@st.cache_data
+def first_out(scans: pd.DataFrame) -> dict:
+    return widgets.without_first_scan(scans)
 
 
 def frame(src: str, fallback_height: int) -> None:
@@ -298,8 +304,8 @@ def mark(kind: str) -> str:
 # ---------- opening --------------------------------------------------------------------------
 html(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
              "and twenty dots for twenty scans"))
-html('<p class="lede">Dan has a brain tumor and has published all of his data. We measured his 20 '
-     'brain scans the same way and found a slow change that no comparison of two scans can show.</p>')
+html('<p class="lede">Dan has a brain tumor and has shared his data publicly. We measured his 20 '
+     'brain scans the same way and found a slow rise too small to see from one scan to the next.</p>')
 html(f'<div class="note"><b>{DISCLAIMER}</b> Results go to Dan\'s family through the organizers, as '
      f'questions for his doctors. {CREDIT}</div>')
 
@@ -311,14 +317,14 @@ html(f"""<div class="grid g3">
 <h4>20 scans, measured the same way</h4><p>Each one against healthy tissue in the same scan.</p></div>
 <div class="card"><div class="num">what we found</div>{fig_rise()}
 <p class="big">+{c2['slope_per_year']:.1f} mL a year</p>
-<p class="k">range {c2['slope_lo']:+.1f} to {c2['slope_hi']:+.1f}, since mid-2024. Too small to see between two scans.</p></div>
+<p class="k">range {c2['slope_lo']:+.1f} to {c2['slope_hi']:+.1f}, since mid-2024. Too small to see from one scan to the next.</p></div>
 <div class="card"><div class="num">what it means</div>{fig_three()}
 <h4>A question for his doctors</h4><p>We list what would settle it. No diagnosis.</p></div>
 </div>""")
 
 # ---------- the explorer ---------------------------------------------------------------------
 plate("Plate II · seeing it")
-st.header("Why every report says stable", anchor="stable")
+st.header("Why no single step stands out", anchor="stable")
 html("Click through the three steps.")
 frame(explorer(scans, stamp("explorer.html")), 1010)
 st.caption(f"Computed from `results/mri_trend_scans.csv` with the analysis's own code. {DISCLAIMER} {CREDIT}")
@@ -343,8 +349,14 @@ for nc in ks["negative_controls"]:
                 f'<span class="k"> {body}</span></div></div>')
 html('<h4 class="sub">Checks where the right answer is "nothing happened"</h4>'
      f'<div class="grid g2 tight">{"".join(rows)}</div>')
-html(f'<p class="k">Dropping any one scan: {c7["leave_one_out"][0]:+.1f} to {c7["leave_one_out"][1]:+.1f} '
-     f'mL a year. No single scan carries the result.</p>')
+nf = first_out(scans)
+first_month = (pd.Timestamp(SURGERY) + pd.Timedelta(days=nf["main"]["first_day"])).strftime("%B %Y")
+html(f'<p class="k">Dropping any one scan keeps the slope between {c7["leave_one_out"][0]:+.1f} and '
+     f'{c7["leave_one_out"][1]:+.1f} mL a year. One scan matters more than the rest: without the first '
+     f'settled scan ({first_month}, the lowest), the main range runs {nf["main"]["lo"]:+.2f} to '
+     f'{nf["main"]["hi"]:+.2f}, so zero is back in. Without it, the drift-checked measure '
+     f'({nf["drift"]["lo"]:+.2f} to {nf["drift"]["hi"]:+.2f}) and the version with the rougher scans '
+     f'({nf["all"]["lo"]:+.2f} to {nf["all"]["hi"]:+.2f}) still rise. The next scans decide it.</p>')
 
 # ---------- what could explain it ------------------------------------------------------------
 plate("Plate IV · compare the explanations")
@@ -423,7 +435,7 @@ st.caption(f"From `results/mri_trend_forecast.csv` (claim c9). If the true rise 
 by90 = pd.Timestamp(c9["by_90"] + "-01").strftime("%b %Y")
 STEPS = [("Dec 2026", "Prediction written", "Saved before the next scans exist."),
          ("+2 months", "Check the ruler", "A specialist outlines a few scans; we compare."),
-         ("+5 months", "Test on 389 patients", "Public scans where experts know the outcome."),
+         ("+5 months", "Test on 389 patients", "Public glioma scans with expert ratings or outlines."),
          (by90, "Score the prediction", "Did it level off, or keep rising?")]
 html('<h4 class="sub">What it becomes</h4><div class="tl">' + "".join(
     f'<div class="st" style="animation-delay:{0.12 * i:.2f}s"><div class="dot">{i + 1}</div>'
@@ -437,9 +449,9 @@ html(f'<p class="k">That becomes a case report and a methods paper. Public data:
 plate("Plate VII · why it's useful")
 st.header("Who this helps", anchor="helps")
 HELPS = [("Dan and his family", "One clear question for the next appointment."),
-         ("His radiologists", "A measured trend across all 20 scans."),
+         ("His radiologists", "Every scan measured the same way, read as one trend."),
          ("The data lab", "Two concrete questions about their numbers."),
-         ("Other patients", "Open code that runs on anyone's aligned scans.")]
+         ("Other patients", "Open code another team can adapt to other patients' scans.")]
 html('<div class="grid g4">' + "".join(f'<div class="card"><h4>{who}</h4><p>{what}</p></div>'
                                        for who, what in HELPS) + "</div>")
 
@@ -495,8 +507,8 @@ GLOSSARY = [
                          "random orders would look as steep. Only 2.9% did (p = 0.029)."),
         ("Control", "A test where the right answer is \"nothing\". If the method finds change on the "
                     "healthy side too, part of what it finds may be the scans themselves."),
-        ("Drop one scan", "Remove each scan in turn and redo the trend. It stays between +1.5 and "
-                          "+2.5, so no single scan carries the result."),
+        ("Drop one scan", "Remove each scan in turn and redo the trend. The slope stays between +1.5 "
+                          "and +2.5, but without the first settled scan zero is back in the range."),
         ("Prediction", "Saying what the next scans should show before they exist. The date it went "
                        "into the code history proves we didn't change it afterwards."),
         ("Coin flip", "One new scan picks the right future only about 54% of the time, barely better "

@@ -62,6 +62,8 @@ Run the same pipeline on public longitudinal glioma scans that come with expert 
 - LUMIERE: 91 glioblastoma patients, 638 study dates, expert RANO ratings (Suter et al., Scientific Data 2022, CC BY 4.0).
 - UCSF-ALPTDG: 298 patients with diffuse glioma, two post-treatment time points each, expert voxel-wise outlines (Fields et al., Radiology: AI 2024).
 
+Two limits to keep in mind: LUMIERE is glioblastoma, a different tumor from Dan's, so it tests the method more than the biology; and UCSF-ALPTDG has two time points per patient, so it checks change between scans, not a long trend.
+
 Ask whether a slow FLAIR rise with flat ADC behaves differently in patients whose change was later called treatment effect versus progression. Deliverable: the answer, either way. A clear no is publishable too.
 
 **Aim 3: keep Dan's tracker running (ongoing).**

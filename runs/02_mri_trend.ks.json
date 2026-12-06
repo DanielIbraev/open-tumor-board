@@ -57,7 +57,7 @@
     },
     {
       "id": "c3",
-      "statement": "A single scan-to-scan change has to exceed 4.1 mL to stand out from measurement noise. The whole drift over the window is 0.8 times that, so no single pair of scans shows it; it only appears across the series.",
+      "statement": "A single scan-to-scan change has to exceed 4.1 mL to stand out from measurement noise. The whole drift over the window is 0.8 times that, so one comparison of two scans can't reliably show it; it shows across the series.",
       "value": {
         "mdc95_ml": 4.094,
         "change_vs_noise": 0.85
