@@ -108,3 +108,16 @@ def test_without_first_scan_agrees_with_leave_one_out_and_is_stated_honestly():
     assert c7["leave_one_out"][0] - 0.01 <= d["main"]["slope"] <= c7["leave_one_out"][1] + 0.01
     assert d["main"]["verdict"] == "no trend found" and d["main"]["lo"] < 0
     assert d["drift"]["verdict"] == "rising" and d["all"]["verdict"] == "rising"
+
+
+def test_page_survives_a_stale_widgets_module(monkeypatch):
+    """Streamlit Cloud can keep an older app/widgets.py in memory after a git pull. Plant a copy
+    without the newest function and check the page reloads the real one instead of crashing."""
+    import types
+    stale = types.ModuleType("widgets")
+    stale.__file__ = str(ROOT / "app/widgets.py")
+    stale.__spec__ = sys.modules["widgets"].__spec__
+    monkeypatch.setitem(sys.modules, "widgets", stale)
+    at = testing.AppTest.from_file(str(APP), default_timeout=90)
+    at.run()
+    assert not at.exception

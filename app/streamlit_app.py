@@ -27,10 +27,12 @@ sys.path.insert(0, str(ROOT / "app"))
 import otb.mri_trend  # noqa: E402
 import widgets  # noqa: E402
 
-# Streamlit reloads edited modules under app/ only. After a git pull on Streamlit Cloud, the
-# server would keep the old analysis code from otb/ in memory, so reload it on every run
-# (it's small and has no side effects). widgets.mt is the same module object, updated in place.
+# After a git pull on Streamlit Cloud the server reruns this page but can keep older copies of
+# the modules it imports, both otb/ and app/widgets.py, which breaks on any new function. So
+# reload both on every run (they're small and have no side effects): the analysis first, then
+# widgets, which uses it.
 importlib.reload(otb.mri_trend)
+importlib.reload(widgets)
 
 RESULTS = ROOT / "results"
 KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
