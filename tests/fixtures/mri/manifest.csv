@@ -1,0 +1,7 @@
+file,scan_date,image,site_or_note,brain_and_cavity_unchanged_by_face_removal
+2030-01-01_flair.nii.gz,2030-01-01,flair,synthetic site A,True
+2030-01-01_t1post.nii.gz,2030-01-01,t1post,synthetic site A,True
+2030-01-01_adc.nii.gz,2030-01-01,adc,synthetic site A,True
+2030-06-01_flair.nii.gz,2030-06-01,flair,synthetic site B,True
+2030-06-01_adc.nii.gz,2030-06-01,adc,synthetic site B,True
+2030-06-01_t1post.nii.gz,2030-06-01,t1post,synthetic site B,True
