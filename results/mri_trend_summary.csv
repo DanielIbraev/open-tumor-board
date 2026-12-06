@@ -7,6 +7,10 @@ scan_set,measure,unit,n_scans,years,median,slope_per_year,slope_lo,slope_hi,smal
 "settled, unflagged",radc_mirror,ratio,12,1.9,1.002,-0.001,-0.005,0.002,0.009,0.16,no trend found
 "settled, unflagged",viewer_strict_ml,mL,12,1.9,7.015,-1.263,-3.297,0.081,2.499,0.96,no trend found
 "settled, unflagged",viewer_broad_ml,mL,12,1.9,10.84,-2.901,-4.652,-0.196,2.296,2.4,falling
+"settled, unflagged",fn_med_roi,ratio,12,1.9,1.027,-0.015,-0.052,0.03,0.09,0.32,no trend found
+"settled, unflagged",fn_med_mirror,ratio,12,1.9,1.012,-0.006,-0.021,0.006,0.017,0.67,no trend found
+"settled, unflagged",flair_ml_driftcorr,mL,12,1.9,5.224,2.126,1.443,3.477,4.237,0.95,rising
+"settled, unflagged",mirror_ml_driftcorr,mL,12,1.9,0.138,0.222,0.054,0.388,0.084,5.01,rising
 "settled, all",flair_ml_t1.8,mL,15,2.36,5.299,2.061,1.077,3.294,5.104,0.95,rising
 "settled, all",mirror_ml_t1.8,mL,15,2.36,0.135,0.096,0.012,0.232,0.308,0.73,rising
 "settled, all",flair_ml_t1.6,mL,15,2.36,12.141,1.988,-1.196,4.948,11.703,0.4,no trend found
@@ -15,4 +19,8 @@ scan_set,measure,unit,n_scans,years,median,slope_per_year,slope_lo,slope_hi,smal
 "settled, all",radc_mirror,ratio,15,2.36,1.003,0.0,-0.004,0.003,0.01,0.0,no trend found
 "settled, all",viewer_strict_ml,mL,15,2.36,7.25,-0.593,-2.096,1.253,3.385,0.41,no trend found
 "settled, all",viewer_broad_ml,mL,15,2.36,12.18,-0.889,-3.392,1.76,2.877,0.73,no trend found
+"settled, all",fn_med_roi,ratio,15,2.36,1.029,-0.004,-0.031,0.024,0.1,0.1,no trend found
+"settled, all",fn_med_mirror,ratio,15,2.36,1.012,-0.006,-0.016,0.007,0.042,0.34,no trend found
+"settled, all",flair_ml_driftcorr,mL,15,2.36,5.44,2.234,1.596,3.046,4.293,1.23,rising
+"settled, all",mirror_ml_driftcorr,mL,15,2.36,0.143,0.109,0.035,0.229,0.157,1.63,rising
 # Data: Dan S. / openastrocytoma.com

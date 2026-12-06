@@ -625,6 +625,11 @@ def result() -> str:
     rows = [r for r in csv.DictReader(l for l in open(root / "mri_trend_scans.csv") if not l.startswith("#"))]
     summ = {(r["scan_set"], r["measure"]): r for r in
             csv.DictReader(l for l in open(root / "mri_trend_summary.csv") if not l.startswith("#"))}
+    import json
+    ks = json.loads((OUT.parent / "runs" / "02_mri_trend.ks.json").read_text())
+    c7 = next(c for c in ks["claims"] if c["id"] == "c7")["value"]
+    sens = [r for r in c7["sensitivity"] if r["group"] not in ("healthy side", "drop one scan") and not r["main"]]
+    n_alt, n_rise = len(sens), sum(r["verdict"] == "rising" for r in sens)
     f = summ[("settled, unflagged", "flair_ml_t1.8")]
     slope, lo, hi = float(f["slope_per_year"]), float(f["slope_lo"]), float(f["slope_hi"])
     mdc, med = float(f["smallest_real_change"]), float(f["median"])
@@ -701,16 +706,17 @@ def result() -> str:
 
     # ledger of the checks, inked in one by one; the failed one gets stamped
     lx, ly = 880, 140
-    body.append(f'<rect class="d" pathLength="1" x="{lx}" y="{ly}" width="360" height="352" fill="none" stroke="{INK}" stroke-width="0.9"{at(0.5, 1.2)}/>'
+    body.append(f'<rect class="d" pathLength="1" x="{lx}" y="{ly}" width="360" height="392" fill="none" stroke="{INK}" stroke-width="0.9"{at(0.5, 1.2)}/>'
                 f'<path class="d" pathLength="1" d="M{lx} {ly + 44}H{lx + 360}" stroke="{INK}" stroke-width="0.6"{at(0.9, 0.8)}/>'
                 + text(lx + 18, ly + 30, "Can we break it?", 20, INK, bold=True, extra=f' class="r"{at(0.8)}'))
     items = [("ok", "Healthy side reads near zero", "at most 0.45 mL on every scan"),
              ("no", "Healthy side stays flat", "it drifts up too, at a ninth of the rate"),
-             ("ok", "Other cut-offs and scan sets", "2.0 and all scans agree; 1.6 is too noisy"),
+             ("ok", f"{n_alt} other reasonable choices", f"same slope; {n_alt - n_rise} too wide to call"),
+             ("ok", "Shuffle the scan order", f"this steep by chance: {c7['shuffle_p']:.1%} of the time"),
              ("ok", "No jump between two scans", f"none passes the {mdc:.1f} mL bar, as reports say"),
              ("?", "The data lab's own volumes", "rank the scans alike, trend the other way")]
     for i, (mark, a, b) in enumerate(items):
-        y = ly + 80 + i * 54
+        y = ly + 80 + i * 48
         d = 5.4 + 0.45 * i
         body.append(f'<rect x="{lx + 18}" y="{y - 14}" width="16" height="16" fill="none" stroke="{INK}" stroke-width="1.3"/>'
                     + text(lx + 46, y, a, 17, INK, extra=f' class="r"{at(d - 0.25)}')
@@ -723,7 +729,7 @@ def result() -> str:
                         f'stroke-width="2.8" stroke-linecap="round"/></g>')
         else:
             body.append(text(lx + 21, y, "?", 18, OCHRE, bold=True, extra=f' class="p"{at(d)}'))
-    body.append(text(lx + 18, ly + 340, "Water movement (ADC) near the cavity: no trend.", 13, INDIGO, italic=True,
+    body.append(text(lx + 18, ly + 376, "Water movement (ADC) near the cavity: no trend.", 13, INDIGO, italic=True,
                      extra=f' class="r"{at(7.8)}'))
 
     body.append(text(34, H - 28, "Fig. 7. Bright FLAIR within 40 mm of the cavity at cut-off 1.8 (bars: 1.6 to 2.0). "
@@ -731,7 +737,7 @@ def result() -> str:
     body.append(footer(W, H))
     return svg(W, H, "\n".join(body),
                f"Plate III, the result: bright FLAIR volume near the cavity across 20 scans, falling after surgery "
-               f"and then rising slowly at about {slope:.1f} mL a year, with a ledger of checks: three passed, "
+               f"and then rising slowly at about {slope:.1f} mL a year, with a ledger of checks: four passed, "
                f"one failed (the healthy side drifts up a little), one open.")
 
 

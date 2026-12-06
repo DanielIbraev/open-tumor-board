@@ -1,0 +1,17 @@
+group,setting,n_scans,slope_per_year,lo,hi,verdict,main
+cut-off,1.6,12,1.386,-3.137,5.468,no trend found,False
+cut-off,1.8,12,1.828,0.41,3.508,rising,True
+cut-off,2.0,12,1.621,0.316,2.527,rising,False
+region size,30 mm,12,1.724,0.291,3.305,rising,False
+region size,40 mm,12,1.828,0.41,3.508,rising,True
+region size,50 mm,12,1.841,0.581,3.51,rising,False
+settling period,90 days,13,1.724,0.41,2.86,rising,False
+settling period,180 days,12,1.828,0.41,3.508,rising,True
+settling period,240 days,10,1.746,-0.018,3.642,no trend found,False
+scan set,unflagged,12,1.828,0.41,3.508,rising,True
+scan set,with flagged scans,15,2.061,1.077,3.294,rising,False
+drift check,cut-off scaled to healthy side,12,2.126,1.443,3.477,rising,False
+healthy side,"mirror, plain cut-off",12,0.196,0.05,0.308,rising,False
+healthy side,"mirror, scaled cut-off",12,0.222,0.054,0.388,rising,False
+drop one scan,each of 12 in turn,11,1.83,1.53,2.454,rising,False
+# Data: Dan S. / openastrocytoma.com

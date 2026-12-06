@@ -2,8 +2,8 @@
   "run_id": "02_mri_trend",
   "analysis": "02_mri_trend",
   "question": "Across 20 aligned MRI scans from different machines, does the bright FLAIR volume or the relative ADC near the surgical cavity change by more than the measurement itself can resolve?",
-  "created_at": "2026-12-06T17:47:13+00:00",
-  "code_version": "9e22ce5",
+  "created_at": "2026-12-06T18:06:32+00:00",
+  "code_version": "df628b0",
   "data_credit": "Data: Dan S. / openastrocytoma.com",
   "inputs": [
     {
@@ -167,6 +167,217 @@
         "The viewer measures the whole brain with percentile cut-offs; we measure 40 mm around the cavity against healthy tissue, so the numbers differ by design."
       ],
       "provenance": []
+    },
+    {
+      "id": "c7",
+      "statement": "The rise holds ('rising') in 6 of 8 alternative choices, each changing one thing from the main analysis; the exceptions are cut-off 1.6 (no trend found), settling period 240 days (no trend found). Dropping any one scan leaves the slope between +1.53 and +2.45 mL/yr. Shuffling the scan order gives a trend as steep as the real one in 2.9% of 10,000 shuffles (p = 0.029).",
+      "value": {
+        "sensitivity": [
+          {
+            "group": "cut-off",
+            "setting": "1.6",
+            "n_scans": 12,
+            "slope_per_year": 1.386,
+            "lo": -3.137,
+            "hi": 5.468,
+            "verdict": "no trend found",
+            "main": false
+          },
+          {
+            "group": "cut-off",
+            "setting": "1.8",
+            "n_scans": 12,
+            "slope_per_year": 1.828,
+            "lo": 0.41,
+            "hi": 3.508,
+            "verdict": "rising",
+            "main": true
+          },
+          {
+            "group": "cut-off",
+            "setting": "2.0",
+            "n_scans": 12,
+            "slope_per_year": 1.621,
+            "lo": 0.316,
+            "hi": 2.527,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "region size",
+            "setting": "30 mm",
+            "n_scans": 12,
+            "slope_per_year": 1.724,
+            "lo": 0.291,
+            "hi": 3.305,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "region size",
+            "setting": "40 mm",
+            "n_scans": 12,
+            "slope_per_year": 1.828,
+            "lo": 0.41,
+            "hi": 3.508,
+            "verdict": "rising",
+            "main": true
+          },
+          {
+            "group": "region size",
+            "setting": "50 mm",
+            "n_scans": 12,
+            "slope_per_year": 1.841,
+            "lo": 0.581,
+            "hi": 3.51,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "settling period",
+            "setting": "90 days",
+            "n_scans": 13,
+            "slope_per_year": 1.724,
+            "lo": 0.41,
+            "hi": 2.86,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "settling period",
+            "setting": "180 days",
+            "n_scans": 12,
+            "slope_per_year": 1.828,
+            "lo": 0.41,
+            "hi": 3.508,
+            "verdict": "rising",
+            "main": true
+          },
+          {
+            "group": "settling period",
+            "setting": "240 days",
+            "n_scans": 10,
+            "slope_per_year": 1.746,
+            "lo": -0.018,
+            "hi": 3.642,
+            "verdict": "no trend found",
+            "main": false
+          },
+          {
+            "group": "scan set",
+            "setting": "unflagged",
+            "n_scans": 12,
+            "slope_per_year": 1.828,
+            "lo": 0.41,
+            "hi": 3.508,
+            "verdict": "rising",
+            "main": true
+          },
+          {
+            "group": "scan set",
+            "setting": "with flagged scans",
+            "n_scans": 15,
+            "slope_per_year": 2.061,
+            "lo": 1.077,
+            "hi": 3.294,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "drift check",
+            "setting": "cut-off scaled to healthy side",
+            "n_scans": 12,
+            "slope_per_year": 2.126,
+            "lo": 1.443,
+            "hi": 3.477,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "healthy side",
+            "setting": "mirror, plain cut-off",
+            "n_scans": 12,
+            "slope_per_year": 0.196,
+            "lo": 0.05,
+            "hi": 0.308,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "healthy side",
+            "setting": "mirror, scaled cut-off",
+            "n_scans": 12,
+            "slope_per_year": 0.222,
+            "lo": 0.054,
+            "hi": 0.388,
+            "verdict": "rising",
+            "main": false
+          },
+          {
+            "group": "drop one scan",
+            "setting": "each of 12 in turn",
+            "n_scans": 11,
+            "slope_per_year": 1.83,
+            "lo": 1.53,
+            "hi": 2.454,
+            "verdict": "rising",
+            "main": false
+          }
+        ],
+        "shuffle_p": 0.0291,
+        "shuffle_null_95": [
+          -1.693,
+          1.687
+        ],
+        "healthy_side_shuffle_p": 0.0008,
+        "leave_one_out": [
+          1.53,
+          2.454
+        ]
+      },
+      "method": "Theil-Sen per setting; permutation of values over fixed scan days; METHODS.md 'Sensitivity' and 'Shuffle test'.",
+      "caveats": [
+        "The shuffle test assumes scans are exchangeable when nothing changes. Scans close in time may be more alike, which would make p a little too small."
+      ],
+      "provenance": []
+    },
+    {
+      "id": "c8",
+      "statement": "The scans have not drifted brighter overall: the median normalized FLAIR of the healthy-side mirror region shows no trend found (-0.006 per year, 95% -0.021 to +0.006). With each scan's cut-off scaled by that median, the rise near the cavity is +2.13 mL/yr (95% +1.44 to +3.48, shuffle p = 0.008). The healthy side's small rise is in its brightest voxels, not in its overall level.",
+      "value": {
+        "mirror_median_trend": {
+          "scan_set": "settled, unflagged",
+          "unit": "ratio",
+          "n_scans": 12,
+          "years": 1.9,
+          "median": 1.012,
+          "slope_per_year": -0.006,
+          "slope_lo": -0.021,
+          "slope_hi": 0.006,
+          "smallest_real_change": 0.017,
+          "change_vs_noise": 0.67,
+          "verdict": "no trend found"
+        },
+        "drift_corrected_trend": {
+          "scan_set": "settled, unflagged",
+          "unit": "mL",
+          "n_scans": 12,
+          "years": 1.9,
+          "median": 5.224,
+          "slope_per_year": 2.126,
+          "slope_lo": 1.443,
+          "slope_hi": 3.477,
+          "smallest_real_change": 4.237,
+          "change_vs_noise": 0.95,
+          "verdict": "rising"
+        },
+        "drift_corrected_shuffle_p": 0.008
+      },
+      "method": "Cut-off x (mirror median / typical post-op mirror median); METHODS.md 'Drift check'.",
+      "caveats": [
+        "A change confined to the brightest voxels (sharper images, small bright spots on the healthy side) would not show in the median and is not corrected."
+      ],
+      "provenance": []
     }
   ],
   "hypotheses": [
@@ -179,7 +390,8 @@
         "c3",
         "c4",
         "c5",
-        "c6"
+        "c6",
+        "c7"
       ],
       "evidence": [],
       "test_that_would_decide": "A radiologist's read of whether a slow rise of a couple of mL a year in bright FLAIR, with flat ADC, fits expected treatment change; and the next scans on the same 3 T protocol."
@@ -195,13 +407,19 @@
     {
       "name": "mirror region: trend",
       "expectation": "No trend on the healthy side.",
-      "observed": "rising: +0.20 mL/yr (95% +0.05 to +0.31), about 11% of the slope near the cavity. Part of the drift may come from the scans themselves.",
+      "observed": "rising: +0.20 mL/yr (95% +0.05 to +0.31), about 11% of the slope near the cavity. The mirror region's overall brightness is flat (claim c8), so this is not the whole scan getting brighter; it sits in the brightest voxels.",
       "passed": false
     },
     {
       "name": "relative ADC on the healthy side",
       "expectation": "Close to 1.0 with no trend, since it is healthy tissue against healthy tissue.",
       "observed": "Median 1.002, no trend found.",
+      "passed": true
+    },
+    {
+      "name": "shuffled scan order",
+      "expectation": "Shuffled series have no time order, so their trends should centre on zero; a real rise should sit outside most of them.",
+      "observed": "Shuffled trends: middle 95% from -1.69 to +1.69 mL/yr, centred on zero. Real order +1.83 mL/yr, p = 0.029. Healthy side p = 0.001.",
       "passed": true
     }
   ],
@@ -240,7 +458,7 @@
       "provenance": [
         {
           "step": "otb.mri.scan_sessions",
-          "at": "2026-12-06T17:47:13+00:00",
+          "at": "2026-12-06T18:06:33+00:00",
           "detail": "data/private (not committed)",
           "status": "ok"
         }
@@ -253,7 +471,7 @@
       "provenance": [
         {
           "step": "otb.mri_measure.regions",
-          "at": "2026-12-06T17:47:22+00:00",
+          "at": "2026-12-06T18:07:01+00:00",
           "detail": "roi_mm=40, reference_depth_mm=15",
           "status": "ok"
         }
@@ -266,20 +484,39 @@
       "provenance": [
         {
           "step": "otb.mri_measure.measure_scan",
-          "at": "2026-12-06T17:47:48+00:00",
+          "at": "2026-12-06T18:07:45+00:00",
           "detail": "",
           "status": "ok"
         },
         {
           "step": "otb.mri_trend.theil_sen + smallest_real_change",
-          "at": "2026-12-06T17:47:48+00:00",
+          "at": "2026-12-06T18:07:45+00:00",
           "detail": "",
           "status": "ok"
         },
         {
           "step": "write",
-          "at": "2026-12-06T17:47:48+00:00",
+          "at": "2026-12-06T18:07:45+00:00",
           "detail": "results/mri_trend_scans.csv, results/mri_trend_summary.csv, results/mri_trend.png",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "name": "sensitivity and shuffle",
+      "summary": "Reran the trend at cut-offs (1.6, 1.8, 2.0), region sizes (30, 40, 50) mm, settling periods (90, 180, 240) days, with and without flagged scans, dropping each scan once, and against 10000 shuffles of the scan order (seed 0).",
+      "provenance": [
+        {
+          "step": "otb.mri_trend.shuffle_test + leave_one_out",
+          "at": "2026-12-06T18:07:45+00:00",
+          "detail": "",
+          "status": "ok"
+        },
+        {
+          "step": "write",
+          "at": "2026-12-06T18:07:45+00:00",
+          "detail": "results/mri_trend_sensitivity.csv, results/mri_trend_sensitivity.png",
           "status": "ok"
         }
       ]

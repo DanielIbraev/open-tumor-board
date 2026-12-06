@@ -17,7 +17,7 @@ Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com
 | Question | Why it matters | What would settle it |
 |---|---|---|
 | How are the viewer's broad (96th) and strict (99.5th) cut-offs set: per scan, or fixed from one reference scan? | The viewer's slow trend goes down while ours goes up. Per-scan percentiles would hide a slow rise | The thresholding code or a one-line description |
-| Did the 3 T protocol or the processing change between 2024 and 2026? | The healthy side drifts up a little (+0.2 mL a year), which points at the scans | Scanner and protocol per date |
+| Did the 3 T protocol, the image sharpening or the alignment change between 2024 and 2026? | The healthy side's brightest few voxels slowly grow (+0.2 mL a year, shuffle p = 0.001) while its overall brightness stays flat, which can happen when images get sharper | Scanner, protocol and reconstruction settings per date |
 | Is there a tumor or FLAIR outline on any scan we could check our region against? | We count everything bright near the cavity, which mixes scarring, swelling and any tumor | One expert segmentation |
 
 ## Things we could not check

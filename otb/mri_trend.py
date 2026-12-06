@@ -63,3 +63,49 @@ def change_vs_noise(trend: dict[str, float], mdc: float, years: float) -> float:
     if np.isnan(mdc) or mdc == 0:
         return float("nan")
     return float(abs(trend["slope_per_year"]) * years / mdc)
+
+
+def _pairwise_median_slopes(x: np.ndarray, Y: np.ndarray) -> np.ndarray:
+    """Theil-Sen slope for each row of Y against the same x (vectorized, no intervals)."""
+    i, j = np.triu_indices(len(x), k=1)
+    dx = x[j] - x[i]
+    keep = dx != 0
+    return np.median((Y[:, j] - Y[:, i])[:, keep] / dx[keep], axis=1)
+
+
+def shuffle_test(days: np.ndarray, values: np.ndarray, n_perm: int = 10000,
+                 seed: int = 0) -> dict[str, float]:
+    """How often does shuffling the scan order give a trend as steep as the real one?
+
+    Keeps the scan days fixed and permutes the values among them, which breaks any link
+    between time and value. Two-sided p = (1 + #|shuffled| >= |observed|) / (n_perm + 1).
+    Assumes scans are exchangeable under no trend; neighbouring scans that are more alike
+    than distant ones would make this p a little too small.
+    """
+    x = np.asarray(days, dtype=float) / 365.25
+    y = np.asarray(values, dtype=float)
+    ok = ~np.isnan(y)
+    x, y = x[ok], y[ok]
+    obs = float(_pairwise_median_slopes(x, y[None, :])[0])
+    rng = np.random.default_rng(seed)
+    perms = np.array([rng.permutation(y) for _ in range(n_perm)])
+    null = _pairwise_median_slopes(x, perms)
+    hits = int(np.sum(np.abs(null) >= abs(obs) - 1e-12))
+    return {"observed": obs, "p": (1 + hits) / (n_perm + 1), "n_perm": n_perm,
+            "null_q025": float(np.quantile(null, 0.025)), "null_q975": float(np.quantile(null, 0.975)),
+            "null": null}
+
+
+def leave_one_out(days: np.ndarray, values: np.ndarray) -> dict[str, float]:
+    """Theil-Sen slope with each scan dropped in turn: the smallest and largest result,
+    and which position (0-based, in the order given) gives each."""
+    x = np.asarray(days, dtype=float) / 365.25
+    y = np.asarray(values, dtype=float)
+    slopes = []
+    for k in range(len(y)):
+        m = np.ones(len(y), bool)
+        m[k] = False
+        slopes.append(float(_pairwise_median_slopes(x[m], y[m][None, :])[0]))
+    s = np.array(slopes)
+    return {"min": float(s.min()), "max": float(s.max()),
+            "argmin": int(s.argmin()), "argmax": int(s.argmax()), "slopes": s}

@@ -92,19 +92,42 @@ Spearman ρ between our post-operative bright FLAIR volume and the viewer's stri
 | Mirror region, volume | Near 0 mL on every post-op scan | At most 0.45 mL, median 0.13 mL | Yes |
 | Mirror region, trend | No trend | Rising, +0.20 mL a year (95% +0.05 to +0.31), about 11% of the rate near the cavity | No |
 | Healthy-side relative ADC | Close to 1.0, no trend | Median 1.002, no trend found | Yes |
+| Shuffled scan order | Shuffled trends centre on zero; a real rise sits outside most of them | Middle 95% of shuffles from −1.69 to +1.69 mL a year, centred on zero; the real order (+1.83) is steeper than 97% of them | Yes |
 
-The failed control matters. The healthy side should not drift at all, and it drifts up a little. So a small part of the rise near the cavity could come from the scans themselves (protocol or processing changes over time) rather than from the tissue. The drift on the healthy side is about a ninth of the drift near the cavity, so it doesn't explain the whole rise.
+The failed control matters. The healthy side should not drift at all, and it drifts up a little. Its rise is small in millilitres but steady: shuffling its scan order gives a trend that steep only 0.1% of the time. So we checked whether the scans as a whole read brighter over time (next section). They don't. The healthy side's rise sits in its brightest few voxels, and we can't say what those are from the data we have. It is about a ninth of the rise near the cavity, so it can't explain the whole rise.
+
+### Drift check
+
+If the scanner or the processing slowly made ordinary tissue read brighter, the plain cut-off would count more voxels on both sides over time. To test that, we take the median normalized FLAIR of the mirror region on each scan. That median has no trend: −0.006 a year (95% −0.021 to +0.006), around 1.012. As a correction anyway, we scale each scan's cut-off by its mirror median divided by the typical post-op mirror median, then recount (`drift_corrected` in `run.py`). Near the cavity the rise stays at +2.1 mL a year (95% +1.4 to +3.5). On the healthy side the scaled cut-off doesn't remove the small rise (+0.22), which is how we know it lives in the bright tail, not in the overall level.
+
+### Shuffle test (`otb/mri_trend.shuffle_test`)
+
+The scan days stay fixed and the measured values are shuffled among them 10,000 times (seed 0). Each shuffle gets the same Theil-Sen slope. The p value is the share of shuffles at least as steep as the real order, either direction. This assumes the scans are interchangeable when nothing is changing. Scans close in time may be a little more alike than that, which would make p slightly too small.
+
+| Series | Real slope (mL a year) | p |
+|---|---|---|
+| Near the cavity | +1.83 | 0.029 |
+| Near the cavity, drift-corrected cut-off | +2.13 | 0.008 |
+| Healthy side | +0.20 | 0.001 |
 
 ## Sensitivity
 
-| Choice | Bright FLAIR trend (mL a year, 95%) | Call |
-|---|---|---|
-| Cut-off 1.8, unflagged (main) | +1.8 (+0.4 to +3.5) | rising |
-| Cut-off 2.0, unflagged | +1.6 (+0.3 to +2.5) | rising |
-| Cut-off 1.6, unflagged | +1.4 (−3.1 to +5.5) | no trend found |
-| Cut-off 1.8, flagged scans included | +2.1 (+1.1 to +3.3) | rising |
+Each row changes one thing from the main analysis (cut-off 1.8, 40 mm region, trend from 180 days, unflagged scans). Figure 2 (`results/mri_trend_sensitivity.png`) draws all of them, and `results/mri_trend_sensitivity.csv` has the numbers.
 
-The direction holds at every setting. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero.
+| Choice changed | Bright FLAIR trend (mL a year, 95%) | Call |
+|---|---|---|
+| Main analysis | +1.8 (+0.4 to +3.5) | rising |
+| Cut-off 1.6 | +1.4 (−3.1 to +5.5) | no trend found |
+| Cut-off 2.0 | +1.6 (+0.3 to +2.5) | rising |
+| Region 30 mm | +1.7 (+0.3 to +3.3) | rising |
+| Region 50 mm | +1.8 (+0.6 to +3.5) | rising |
+| Trend from 90 days (13 scans) | +1.7 (+0.4 to +2.9) | rising |
+| Trend from 240 days (10 scans) | +1.7 (−0.02 to +3.6) | no trend found |
+| Flagged scans added (15 scans) | +2.1 (+1.1 to +3.3) | rising |
+| Cut-off scaled to the healthy side | +2.1 (+1.4 to +3.5) | rising |
+| Each scan dropped once | +1.5 to +2.5 (range of 12 slopes) | rising every time |
+
+The slope barely moves, between +1.4 and +2.1 in every row. What changes is the width of the interval. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero. Starting at 240 days leaves 10 scans, and the interval just touches zero. No single scan carries the result.
 
 ## What this cannot answer
 

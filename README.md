@@ -39,11 +39,17 @@ This doesn't say the tumor is growing. Bright FLAIR near a treated cavity can be
 
 ## Checking our own work
 
-We ran the same measurement on the mirror-image spot in the healthy half of the brain, where nothing should be happening. It reads near zero on every scan, at most 0.45 mL. It also creeps up, at about a ninth of the rate near the cavity. We count that as a failed check. Some of the rise could come from the scans themselves, though not most of it.
+<p align="center">
+  <img src="results/mri_trend_sensitivity.png" alt="Figure 2: the trend redone under eight alternative choices, all between +1.4 and +2.1 mL a year, and a histogram of 10,000 shuffled scan orders with the real trend in the far tail" width="100%">
+</p>
 
-The rise holds with a stricter brightness cut-off and with the lower-quality scans added back. With a looser cut-off, ordinary grey matter starts to count as bright and the noise swamps it.
+We reran the trend eight times, each time changing one choice: the brightness cut-off, the size of the region, when the trend starts, whether the lower-quality scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between 1.4 and 2.1 mL a year every time. In two of the eight the uncertainty widens enough to include zero. Dropping any single scan doesn't change the story.
 
-The data lab's own whole-brain numbers rank the scans in a similar order to ours, but their slow trend goes down. We don't know how their cut-offs are set, so we asked.
+Then we shuffled the order of the scans 10,000 times. A shuffled order gives a trend as steep as the real one 2.9% of the time.
+
+We also ran the same measurement on the mirror-image spot in the healthy half of the brain, where nothing should be happening. It reads near zero on every scan (0.45 mL at most), but it creeps up too, at about a ninth of the rate near the cavity. We count that as a failed check. The healthy side's overall brightness is flat, so the scans aren't simply getting brighter; the creep is in its brightest few voxels. Whether the image processing changed is one of our questions for the data lab.
+
+The data lab's own whole-brain numbers rank the scans in a similar order to ours, but their slow trend goes down. We don't know how their cut-offs are set, and that's on the list of questions too.
 
 The method caught two of our own mistakes on the way. The first version found a cavity three times too big because it counted the brain's normal fluid spaces. The healthy-side check also showed that our first brightness cut-off was counting normal grey matter. Both fixes are written up in [`docs/METHODS.md`](docs/METHODS.md), and all the numbers are in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
@@ -55,7 +61,7 @@ The method caught two of our own mistakes on the way. The first version found a 
 - [x] Measurements, tested on fake brains with known answers
 - [x] Full run on all 20 scans: table, figure, trend, controls ([`results/`](results/), [`runs/02_mri_trend.ks.json`](runs/02_mri_trend.ks.json))
 - [x] Methods, findings and open questions written up
-- [ ] Shuffle test, and a second figure for the cut-off comparison
+- [x] Shuffle test, drift check and the sensitivity figure
 - [ ] Literature check on each open question
 - [ ] A page to click through at the demo
 

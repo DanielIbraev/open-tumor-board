@@ -22,9 +22,13 @@ A single scan-to-scan change has to pass 4.1 mL before it stands out from measur
 
 Relative ADC sits at about 1.04 (4% above healthy tissue) with no trend: −0.002 a year, interval −0.014 to +0.010. The two highest readings, 1.07 and 1.08, are on the two flagged 2026 scans (PET-MR with ADC from DTI, and a 1.5 T scan).
 
-## Does it hold up (c5, c6)
+## Does it hold up (c5, c6, c7, c8)
 
-The rise holds at the stricter cut-off 2.0 (+1.6 mL a year) and when the flagged scans are added back (+2.1). At the loose cut-off 1.6, grey matter starts to count and the interval spans zero.
+We reran the trend eight times, changing one choice each time: the cut-off, the size of the region, when the trend starts, whether flagged scans count, and a cut-off corrected for each scan's overall brightness. The slope stays between +1.4 and +2.1 mL a year in all of them. Six of the eight still call it rising. The other two widen until the interval touches zero: the loose 1.6 cut-off, where grey matter starts to count, and starting at 240 days, which leaves only 10 scans. Dropping any one scan gives slopes from +1.5 to +2.5, so no single scan carries it. Figure 2 is `results/mri_trend_sensitivity.png`.
+
+Shuffling the order of the scans 10,000 times gives a trend as steep as the real one 2.9% of the time (p = 0.029).
+
+The scans as a whole haven't drifted brighter. The healthy side's median brightness is flat, and with each scan's cut-off corrected for it the rise near the cavity is +2.1 mL a year (95% 1.4 to 3.5, shuffle p = 0.008).
 
 The data lab's own whole-brain volumes rank the scans loosely like ours (Spearman 0.41), but their slow trend goes the other way (strict: −1.3 mL a year, interval includes zero; broad: −2.9, interval below zero). We think their cut-offs may be set per scan, which would hide a slow rise, but the bundle doesn't say. This is the first question for the data lab.
 
@@ -35,12 +39,13 @@ The data lab's own whole-brain volumes rank the scans loosely like ours (Spearma
 | Mirror region on the healthy side, volume | Passed: at most 0.45 mL on every post-op scan |
 | Mirror region on the healthy side, trend | Failed: +0.20 mL a year, interval excludes zero |
 | Healthy-side relative ADC | Passed: median 1.002, no trend |
+| Shuffled scan order | Passed: shuffled trends centre on zero, and the real one is steeper than 97% of them |
 
 ## What did not work
 
 - The first cavity mask counted the ventricles and came out at 146 mL. Comparing each side of the brain with its mirror fixed it (47.1 mL).
 - The first cut-off, 1.4, called 28 mL of normal grey matter "bright" on the healthy side. We moved to 1.8, chosen with the mirror control, before looking at any trend.
-- The healthy-side trend control failed. We kept it in and report it.
+- The healthy-side trend control failed. Its rise is tiny (0.2 mL a year) but steady, shuffle p = 0.001. It isn't the scans getting brighter overall, since the healthy side's median is flat. It sits in the brightest few voxels on that side, and we can't tell what they are. It's a question for the data lab now.
 
 ## What this does not say
 
