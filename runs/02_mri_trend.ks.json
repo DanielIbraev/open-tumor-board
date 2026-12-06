@@ -1,0 +1,290 @@
+{
+  "run_id": "02_mri_trend",
+  "analysis": "02_mri_trend",
+  "question": "Across 20 aligned MRI scans from different machines, does the bright FLAIR volume or the relative ADC near the surgical cavity change by more than the measurement itself can resolve?",
+  "created_at": "2026-12-06T17:47:13+00:00",
+  "code_version": "9e22ce5",
+  "data_credit": "Data: Dan S. / openastrocytoma.com",
+  "inputs": [
+    {
+      "name": "scans/*.nii.gz (61 files, combined digest)",
+      "drive_folder": "2 Imaging/nifti",
+      "sha256": "7dfa6e175ddb009081cc04860c5205bf96d78135af4778245cd04987e0cbcd1d",
+      "version": ""
+    },
+    {
+      "name": "masks/brainmask.nii.gz + intracranial_envelope.nii.gz (combined digest)",
+      "drive_folder": "2 Imaging/nifti",
+      "sha256": "7df073ec22c64d205174f41ed73a0fff73cf09af756815e5f87ad795d70055e0",
+      "version": ""
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "The surgical cavity measures 47.1 mL from the shared masks; the data lab's viewer gives a median of 43.1 mL.",
+      "value": {
+        "cavity_ml": 47.1,
+        "viewer_cavity_ml_median": 43.1
+      },
+      "method": "Asymmetry cavity, METHODS.md 'Measurement' step 1.",
+      "caveats": [],
+      "provenance": []
+    },
+    {
+      "id": "c2",
+      "statement": "Over 12 settled, unflagged scans (1.9 years) the bright FLAIR volume near the cavity is rising: +1.83 mL per year (95% interval +0.41 to +3.51), around a median of 5.2 mL.",
+      "value": {
+        "scan_set": "settled, unflagged",
+        "unit": "mL",
+        "n_scans": 12,
+        "years": 1.9,
+        "median": 5.232,
+        "slope_per_year": 1.828,
+        "slope_lo": 0.41,
+        "slope_hi": 3.508,
+        "smallest_real_change": 4.094,
+        "change_vs_noise": 0.85,
+        "verdict": "rising"
+      },
+      "method": "Theil-Sen, METHODS.md 'Trend and the smallest real change'.",
+      "caveats": [
+        "1.5 T and 3 T scans are not directly comparable; each scan is normalized to its own healthy tissue, which removes overall gain but not every contrast difference.",
+        "Bright FLAIR near a treated cavity can be swelling, scarring, radiation change or tumor. This measures the volume, not the cause.",
+        "Treatment dates are month-level, so markers are approximate."
+      ],
+      "provenance": []
+    },
+    {
+      "id": "c3",
+      "statement": "A single scan-to-scan change has to exceed 4.1 mL to stand out from measurement noise. The whole drift over the window is 0.8 times that, so no single pair of scans shows it; it only appears across the series.",
+      "value": {
+        "mdc95_ml": 4.094,
+        "change_vs_noise": 0.85
+      },
+      "method": "1.96 x 1.4826 x MAD of successive differences.",
+      "caveats": [
+        "Real change between scans is included in the differences, so this is an upper bound on noise."
+      ],
+      "provenance": []
+    },
+    {
+      "id": "c4",
+      "statement": "Relative ADC near the cavity: median 1.040, no trend found (-0.002 per year, 95% -0.014 to +0.010).",
+      "value": {
+        "scan_set": "settled, unflagged",
+        "unit": "ratio",
+        "n_scans": 12,
+        "years": 1.9,
+        "median": 1.04,
+        "slope_per_year": -0.002,
+        "slope_lo": -0.014,
+        "slope_hi": 0.01,
+        "smallest_real_change": 0.038,
+        "change_vs_noise": 0.11,
+        "verdict": "no trend found"
+      },
+      "method": "Median ADC over region / healthy reference median.",
+      "caveats": [
+        "1.5 T and 3 T scans are not directly comparable; each scan is normalized to its own healthy tissue, which removes overall gain but not every contrast difference.",
+        "Bright FLAIR near a treated cavity can be swelling, scarring, radiation change or tumor. This measures the volume, not the cause.",
+        "Treatment dates are month-level, so markers are approximate."
+      ],
+      "provenance": []
+    },
+    {
+      "id": "c5",
+      "statement": "The FLAIR result holds with the lower-quality scans added (rising, +2.06 mL/yr) and at cut-off 2.0 (rising, +1.62 mL/yr). At the looser cut-off 1.6 the interval is wider and includes zero (no trend found).",
+      "value": {
+        "all_scans": {
+          "scan_set": "settled, all",
+          "unit": "mL",
+          "n_scans": 15,
+          "years": 2.36,
+          "median": 5.299,
+          "slope_per_year": 2.061,
+          "slope_lo": 1.077,
+          "slope_hi": 3.294,
+          "smallest_real_change": 5.104,
+          "change_vs_noise": 0.95,
+          "verdict": "rising"
+        },
+        "t1.6": {
+          "scan_set": "settled, unflagged",
+          "unit": "mL",
+          "n_scans": 12,
+          "years": 1.9,
+          "median": 11.57,
+          "slope_per_year": 1.386,
+          "slope_lo": -3.137,
+          "slope_hi": 5.468,
+          "smallest_real_change": 11.284,
+          "change_vs_noise": 0.23,
+          "verdict": "no trend found"
+        },
+        "t2.0": {
+          "scan_set": "settled, unflagged",
+          "unit": "mL",
+          "n_scans": 12,
+          "years": 1.9,
+          "median": 2.739,
+          "slope_per_year": 1.621,
+          "slope_lo": 0.316,
+          "slope_hi": 2.527,
+          "smallest_real_change": 2.258,
+          "change_vs_noise": 1.36,
+          "verdict": "rising"
+        }
+      },
+      "method": "Same trend method, different scan set or cut-off.",
+      "caveats": [],
+      "provenance": []
+    },
+    {
+      "id": "c6",
+      "statement": "The data lab's own whole-brain strict FLAIR volume, over the same scans, is no trend found (-1.26 mL/yr, 95% -3.30 to +0.08). Per scan, the two rank the scans loosely alike (Spearman 0.41, n=18 post-op).",
+      "value": {
+        "viewer_strict_trend": {
+          "scan_set": "settled, unflagged",
+          "unit": "mL",
+          "n_scans": 12,
+          "years": 1.9,
+          "median": 7.015,
+          "slope_per_year": -1.263,
+          "slope_lo": -3.297,
+          "slope_hi": 0.081,
+          "smallest_real_change": 2.499,
+          "change_vs_noise": 0.96,
+          "verdict": "no trend found"
+        },
+        "rho_strict": 0.41,
+        "p_strict": 0.0913,
+        "rho_broad": 0.311,
+        "n": 18
+      },
+      "method": "Same Theil-Sen trend on viewer_volumes.csv; Spearman per scan.",
+      "caveats": [
+        "The viewer measures the whole brain with percentile cut-offs; we measure 40 mm around the cavity against healthy tissue, so the numbers differ by design."
+      ],
+      "provenance": []
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h1",
+      "statement": "The region around the cavity has been stable since the post-treatment changes settled, as the radiology reports say.",
+      "status": "inconclusive",
+      "based_on_claims": [
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6"
+      ],
+      "evidence": [],
+      "test_that_would_decide": "A radiologist's read of whether a slow rise of a couple of mL a year in bright FLAIR, with flat ADC, fits expected treatment change; and the next scans on the same 3 T protocol."
+    }
+  ],
+  "negative_controls": [
+    {
+      "name": "mirror region: volume",
+      "expectation": "Near 0 mL of bright FLAIR on every post-op scan (at most 1 mL).",
+      "observed": "Max 0.45 mL, median 0.13 mL.",
+      "passed": true
+    },
+    {
+      "name": "mirror region: trend",
+      "expectation": "No trend on the healthy side.",
+      "observed": "rising: +0.20 mL/yr (95% +0.05 to +0.31), about 11% of the slope near the cavity. Part of the drift may come from the scans themselves.",
+      "passed": false
+    },
+    {
+      "name": "relative ADC on the healthy side",
+      "expectation": "Close to 1.0 with no trend, since it is healthy tissue against healthy tissue.",
+      "observed": "Median 1.002, no trend found.",
+      "passed": true
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Is a slow rise in bright FLAIR near the cavity of about 1.8 mL a year, with no change in ADC, what you would expect after this treatment course?",
+      "why_it_matters": "It is too small to see between any two scans, and the reports call the scans stable, but it shows up across the series.",
+      "data_needed": "A radiologist's view, and whether the 3 T protocol changed over 2024 to 2026."
+    },
+    {
+      "question": "Would the radiology team read our 'settling' cut-off of six months after surgery as reasonable for this case?",
+      "why_it_matters": "Scans before it carry surgery and radiation changes and are left out of the trend.",
+      "data_needed": "The radiation end date and the radiologist's view."
+    },
+    {
+      "question": "Can the 2026 PET-MR and 1.5 T scans be repeated or matched on the usual 3 T protocol?",
+      "why_it_matters": "Lower-quality scans are where the method is least sure.",
+      "data_needed": "Protocol details or a repeat scan on the standard machine."
+    },
+    {
+      "question": "How are the viewer's broad (96th) and strict (99.5th) cut-offs defined: percentiles of the whole brain on each scan, or fixed from one reference scan?",
+      "why_it_matters": "The viewer's volume drifts down while ours, near the cavity, drifts up. A per-scan percentile cut-off partly cancels real change, which could explain the gap.",
+      "data_needed": "The viewer's thresholding code or a one-line description."
+    },
+    {
+      "question": "Does the data lab have a tumor-specific segmentation we could check the 40 mm region against?",
+      "why_it_matters": "We measure everything bright near the cavity, which mixes scarring, swelling and any tumor.",
+      "data_needed": "A segmentation or a radiologist's outline on one scan."
+    }
+  ],
+  "iterations": [
+    {
+      "n": 1,
+      "name": "load",
+      "summary": "Indexed 61 NIfTI files on one 1 mm grid: 20 dates with FLAIR, T1 post-contrast and ADC.",
+      "provenance": [
+        {
+          "step": "otb.mri.scan_sessions",
+          "at": "2026-12-06T17:47:13+00:00",
+          "detail": "data/private (not committed)",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "name": "regions",
+      "summary": "Cavity 47.1 mL on the right side; region within 40 mm of it, its mirror image on the healthy side, and deep healthy-side reference tissue.",
+      "provenance": [
+        {
+          "step": "otb.mri_measure.regions",
+          "at": "2026-12-06T17:47:22+00:00",
+          "detail": "roi_mm=40, reference_depth_mm=15",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "name": "measure and trend",
+      "summary": "Measured 20 scans at cut-offs (1.6, 1.8, 2.0); Theil-Sen trend over scans at least 180 days after surgery.",
+      "provenance": [
+        {
+          "step": "otb.mri_measure.measure_scan",
+          "at": "2026-12-06T17:47:48+00:00",
+          "detail": "",
+          "status": "ok"
+        },
+        {
+          "step": "otb.mri_trend.theil_sen + smallest_real_change",
+          "at": "2026-12-06T17:47:48+00:00",
+          "detail": "",
+          "status": "ok"
+        },
+        {
+          "step": "write",
+          "at": "2026-12-06T17:47:48+00:00",
+          "detail": "results/mri_trend_scans.csv, results/mri_trend_summary.csv, results/mri_trend.png",
+          "status": "ok"
+        }
+      ]
+    }
+  ],
+  "feedback": [],
+  "consensus_answer": "Bright FLAIR within 40 mm of the cavity is rising slowly (+1.8 mL/yr, 95% +0.4 to +3.5), a drift smaller than one scan-to-scan difference can resolve (4.1 mL). Relative ADC: no trend found. The healthy side reads 0.45 mL at most but drifts up too, at about 11% of the rate. This is a measurement for the care team to weigh, not a diagnosis."
+}

@@ -1,10 +1,10 @@
 # Style guide: the anatomical atlas
 
-Everything we show (the README plates, the figures, the app, the slides) should look like it came out of the same old anatomy book. Think 19th-century engraved plates: ink line work on parchment, shadows made of hatching, lobes labelled with italic letters, and a caption under every figure.
+The README plates, the figures, the app and the slides should look like pages from one old anatomy book: engraved ink lines on parchment, shadows made of hatching, lobes lettered in italics, and a numbered caption under every figure.
 
 ## Colours
 
-Flat colours only. No gradients, no glows, no drop shadows.
+Flat colours only. No gradients, glows or drop shadows.
 
 | Role | Hex | Used for |
 |---|---|---|
@@ -13,38 +13,43 @@ Flat colours only. No gradients, no glows, no drop shadows.
 | Ink | `#2B231C` | Line work, titles |
 | Faded ink | `#5E5044` | Hatching, captions |
 | Rule | `#B8A684` | Graph-paper grid |
-| **Oxblood** | `#9B3A2E` | **Swelling volume (FLAIR)**, and nothing else |
-| **Indigo** | `#2F4868` | **Tissue density (ADC)**, and nothing else |
+| Oxblood | `#9B3A2E` | Swelling volume (FLAIR) and nothing else |
+| Indigo | `#2F4868` | Tissue density (ADC) and nothing else |
 | Ochre | `#B5852A` | A scan from an older machine or with odd settings |
 | Verdigris | `#4C7A5C` | A check that passed |
-| Plum | `#6E3F66` | A check that failed, and the MOCK-UP stamp |
+| Plum | `#6E3F66` | A check that failed |
 
-If oxblood shows up somewhere, it's about swelling. Keep it that way and the charts explain themselves.
+Oxblood always means swelling. If that holds everywhere, the charts need less explaining.
 
 ## Type
 
-- One serif family, everywhere: `IM Fell English` if it's installed, then `Iowan Old Style`, `Palatino`, `Georgia`.
-- Titles in bold. Captions and asides in italic.
-- Small spaced capitals for plate headers (`PLATE II · HOW IT WORKS`).
-- SVGs on GitHub can't load web fonts, so always write out the whole fallback list.
+One serif family everywhere: `IM Fell English` if it's installed, then `Iowan Old Style`, `Palatino`, `Georgia`. SVGs on GitHub can't load web fonts, so write out the whole fallback list every time. Titles are bold, captions italic, and plate headers use small spaced capitals (`PLATE II · HOW IT WORKS`).
 
 ## Drawing
 
-- Outlines in ink at about 2 px; detail lines at about 1 px.
-- Shade with parallel hatching, and cross-hatch the darkest spots. Never shade with a fill.
-- Label parts with italic capital letters (A, B, C) on thin leader lines, and explain the letters in a key.
-- Number every figure ("Fig. 4. Measure") and write a one-line caption.
-- Animations stay slow and quiet: lines drawing themselves in, a scan plane drifting down, a balance settling. This is a real person's medical data, so nothing should bounce.
+Outlines are ink at about 2 px, detail lines about 1 px. Shade with parallel hatching and cross-hatch the darkest spots; never shade with a fill. Label parts with italic capitals on thin leader lines and explain the letters in a key. Number every figure ("Fig. 4. Measure") and give it a one-line caption.
+
+Real data is drawn as straight segments between the measured points. Smoothing is for illustrations only.
+
+## Motion
+
+The plates animate in two layers.
+
+The intro plays once, in CSS keyframes inside the SVG. Lines draw themselves in with `stroke-dashoffset` on `pathLength="1"`, in an engraver's order: outline, big sulci, then the small folds sweeping from front to back, then shading and labels. Text rises 12 px as it fades in. Points land with a small spring (`cubic-bezier(.34,1.56,.64,1)`), and everything else eases out on `cubic-bezier(.22,1,.36,1)`. Each element gets its own delay, so things arrive one after another.
+
+The loops are SMIL with `calcMode="spline"`, so every move eases in and out. Each loop ends on the value it started with, so it never jumps. Loops that belong together share one clock. On Plate I a pass of the scan plane, the band of oxblood it lights on the folds, and the marker stepping along the twenty scans all run on the same 4 second beat.
+
+Every element's own attributes are its finished state. A renderer that ignores animation shows the complete drawing, and `prefers-reduced-motion` switches the intros off. This is a real person's medical data, so the motion stays slow and nothing flashes.
 
 ## Rules that don't bend
 
-1. **No real scan images, ever.** The data terms forbid reposting MRI files, and we treat slices the same way. Every brain in this repo is a drawing.
-2. Every figure carries the footer `Research prototype. Not medical advice. · Data: Dan S. / openastrocytoma.com`.
-3. Anything with made-up numbers gets the plum **MOCK-UP · NOT RESULTS** stamp.
+1. No real scan images. The data terms forbid reposting MRI files, and we treat slices the same way. Every brain here is a drawing.
+2. Every figure carries `Research prototype. Not medical advice. · Data: Dan S. / openastrocytoma.com`.
+3. Anything with made-up numbers says so on its face.
 
 ## Files
 
-The plates are generated by code, so they're reproducible and easy to tweak:
+The plates are generated by code, so they're reproducible:
 
 ```bash
 python assets/src/make_art.py     # rewrites assets/*.svg
@@ -52,8 +57,8 @@ python assets/src/make_art.py     # rewrites assets/*.svg
 
 | File | What it is |
 |---|---|
-| `assets/banner.svg` | Plate I: the engraved brain, title and the twenty scans |
+| `assets/banner.svg` | Plate I: the engraved brain, the scan plane and the twenty scans |
 | `assets/how-it-works.svg` | Plate II: the method in five small figures |
-| `assets/mockup-result.svg` | Plate III: what the final chart will look like (made-up shape) |
+| `assets/result.svg` | Plate III: the result, drawn from `results/mri_trend_scans.csv` |
 
-The brain's folds are grown, not drawn by hand. Each fold is a line that turns smoothly and stops when it gets too close to another one, which fills the surface with the maze of ridges real cortex has. Change the `seed` in `brain()` to get a different but equally plausible brain.
+The brain's folds are grown by code. Each fold is a line that turns smoothly and stops when it gets too close to another, which fills the surface with the maze of ridges real cortex has. Change `seed` in `brain()` for a different but equally plausible brain.

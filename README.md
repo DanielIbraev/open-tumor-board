@@ -1,82 +1,90 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="An engraved drawing of a brain with lettered lobes, the title open-tumor-board, and twenty dots for twenty scans" width="100%">
+  <img src="assets/banner.svg" alt="An engraved drawing of a brain with lettered lobes, a scan plane sweeping through it, the title open-tumor-board, and twenty dots for twenty scans" width="100%">
 </p>
 
 > [!WARNING]
-> **Research prototype, not medical advice.** Anything we find goes to Dan's family through the hack organizers, as a question for his doctors. Data: **Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**
+> Research prototype, not medical advice. Anything we find goes to Dan's family through the hack organizers, as a question for his doctors. Data: Dan S. / [openastrocytoma.com](https://openastrocytoma.com)
 
 ## What this is
 
-Dan has a brain tumor. Surgeons took out most of it in December 2023, and he's been through several treatments since. Every few months he gets an MRI, and a radiologist looks at it and writes up whether anything changed. So far, no.
+Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with the last one, and so far every report has said nothing grew.
 
-He put all of his data online so people could work on it. We took one of the questions he asked.
+He published all of his data so other people could work on it. We took one of the questions he asked: his 20 scans came from different machines with different settings, so is a change between two scans real, or is it the machine? We measure every scan the same way, against healthy tissue from the same scan, and work out how big a change has to be before you can believe it.
 
-**The question.** His 20 scans came from several different machines with different settings. A brighter scan might mean the tissue changed, or it might just mean a different machine. We measure every scan the same way and work out how big a change has to be before you can believe it.
+## What we found
 
 <p align="center">
-  <img src="assets/how-it-works.svg" alt="Five engraved figures: twenty scans, one grid, measuring, a balance comparing the two sides of the brain, and a small chart" width="100%">
+  <img src="assets/result.svg" alt="Chart of bright FLAIR volume near the surgical cavity across 20 scans: high after surgery, low by six months, then rising slowly at about 1.8 mL a year. A ledger of five checks sits beside it." width="100%">
 </p>
 
-## What we measure
+Around the hole left by surgery, the amount of tissue that looks bright on FLAIR (the setting where swelling and scarring show up) fell fast for six months after the operation. Since then it has crept up by about 1.8 mL a year. The uncertainty runs from 0.4 to 3.5 mL a year, so it is unlikely to be zero.
 
-| Measurement | What it means | Colour |
+That rise is too slow to see from one scan to the next. A single scan-to-scan change has to pass 4.1 mL before it stands out from the noise, and none of them does, which fits the reports calling each scan stable. The rise only shows when all twelve settled scans are lined up.
+
+Water movement in the same area (ADC, which tends to drop where cells pack tightly) hasn't changed at all.
+
+This doesn't say the tumor is growing. Bright FLAIR near a treated cavity can be swelling, scar, radiation damage or tumor, and this method can't tell which. It's a measured question for the radiologists, and the full wording is in [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).
+
+## How it works
+
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Five engraved figures: twenty scans, one grid, dividers measuring, a balance comparing the two sides of the brain, and a small chart" width="100%">
+</p>
+
+| Measure | What it means | Colour |
 |---|---|---|
-| **Swelling** (FLAIR) | How much bright, irritated tissue sits around the spot where the tumor was removed, in millilitres | oxblood |
-| **Density** (ADC) | How tightly packed the cells are. Tumor packs tight; plain swelling doesn't | indigo |
-| **Scan quality** | Older machine, thick slices or unusual settings. These scans get a ring and a warning | ochre |
+| Swelling (FLAIR) | Millilitres of bright tissue within 40 mm of the cavity | oxblood |
+| Density (ADC) | How freely water moves there, compared with healthy tissue. Tumor packs cells tight and slows it; swelling doesn't | indigo |
+| Scan quality | Older machine, thick slices or unusual settings. These scans get an ochre ring | ochre |
 
-## How we try to break it
+## Checking our own work
 
-A chart on its own proves nothing, so we test it on cases where we already know what should happen.
+We ran the same measurement on the mirror-image spot in the healthy half of the brain, where nothing should be happening. It reads near zero on every scan, at most 0.45 mL. It also creeps up, at about a ninth of the rate near the cavity. We count that as a failed check. Some of the rise could come from the scans themselves, though not most of it.
 
-- **The healthy side.** We run the same measurement on the mirror-image spot in the healthy half of the brain. It should read about zero every time. If it doesn't, we're measuring the machine, not Dan.
-- **Different cut-offs.** We rerun everything with stricter and looser settings. The story shouldn't change.
-- **The radiologists.** We compare against the 20 written reports and the numbers the data lab already published.
+The rise holds with a stricter brightness cut-off and with the lower-quality scans added back. With a looser cut-off, ordinary grey matter starts to count as bright and the noise swamps it.
 
-This already caught real mistakes. The first version found a cavity three times too big, because it counted the brain's normal fluid spaces. The mirror test also showed our first brightness cut-off was picking up ordinary grey matter. Both are fixed, and the details are in [`docs/METHODS.md`](docs/METHODS.md).
+The data lab's own whole-brain numbers rank the scans in a similar order to ours, but their slow trend goes down. We don't know how their cut-offs are set, so we asked.
+
+The method caught two of our own mistakes on the way. The first version found a cavity three times too big because it counted the brain's normal fluid spaces. The healthy-side check also showed that our first brightness cut-off was counting normal grey matter. Both fixes are written up in [`docs/METHODS.md`](docs/METHODS.md), and all the numbers are in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 ## Where it stands
 
 - [x] Repo, privacy guards, tests
 - [x] Question picked and written down ([`docs/CASE.md`](docs/CASE.md))
 - [x] Scan loader, tested on fake data
-- [x] Measurements, tested on fake "phantom" brains with known answers
-- [x] Checked on all 20 real scans: the cavity lands on the right side at 47 mL (the data lab says 46), and the healthy side reads 0.4 mL or less on every scan
-- [ ] Full run with error bars and charts
-- [ ] Shuffle test, and side-by-side results at other cut-offs
-- [ ] Write-up and questions for his doctors
+- [x] Measurements, tested on fake brains with known answers
+- [x] Full run on all 20 scans: table, figure, trend, controls ([`results/`](results/), [`runs/02_mri_trend.ks.json`](runs/02_mri_trend.ks.json))
+- [x] Methods, findings and open questions written up
+- [ ] Shuffle test, and a second figure for the cut-off comparison
+- [ ] Literature check on each open question
 - [ ] A page to click through at the demo
 
-## What the result will look like
-
-<p align="center">
-  <img src="assets/mockup-result.svg" alt="A mock-up of the final chart with a made-up shape, stamped MOCK-UP NOT RESULTS" width="100%">
-</p>
-
 <details>
-<summary><b>Words you'll run into</b></summary>
+<summary>Words you'll run into</summary>
 
 | Word | Meaning |
 |---|---|
-| **Astrocytoma** | A kind of brain tumor. Dan's is "IDH-mutant, grade 4" |
-| **MRI** | A brain scan made with magnets |
-| **FLAIR** | An MRI setting where swelling shows up bright |
-| **ADC** | An MRI map of how freely water moves. Low means tightly packed cells |
-| **Cavity** | The hole left where the tumor was removed |
-| **1.5 T / 3 T** | Magnet strength. Different machines make the same brain look a bit different |
-| **Negative control** | A test where the right answer is "nothing happened", to catch a broken tool |
+| Astrocytoma | A kind of brain tumor. Dan's is "IDH-mutant, grade 4" |
+| MRI | A brain scan made with magnets |
+| FLAIR | An MRI setting where swelling shows up bright |
+| ADC | An MRI map of how freely water moves. Low means tightly packed cells |
+| Cavity | The hole left where the tumor was removed |
+| 1.5 T / 3 T | Magnet strength. Different machines make the same brain look a bit different |
+| Negative control | A test where the right answer is "nothing happened", to catch a broken tool |
 
 </details>
 
 <details>
-<summary><b>Run it yourself</b></summary>
+<summary>Run it yourself</summary>
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-analyses.txt
 cp scripts/check_no_private.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-# put the files listed in docs/CASE.md into data/private/ (they are not in this repo)
+# put the MRI bundle listed in docs/CASE.md into data/private/ (it is not in this repo)
 pytest -q
+python analyses/02_mri_trend/run.py      # under a minute; writes results/ and runs/
+python assets/src/make_art.py            # redraws the three plates
 ```
 
 The data is published by Dan at [openastrocytoma.com](https://openastrocytoma.com).
@@ -84,21 +92,25 @@ The data is published by Dan at [openastrocytoma.com](https://openastrocytoma.co
 </details>
 
 <details>
-<summary><b>What's in the repo</b></summary>
+<summary>What's in the repo</summary>
 
 ```
-otb/mri.py           finds and loads the scans, flags the rough ones
-otb/mri_measure.py   the measurements (cavity, swelling, density, mirror side)
-tests/               runs on fake data and fake brains only
-docs/                the question, the method, the style guide
-assets/              the plates, drawn by assets/src/make_art.py
-scripts/             the guard that stops patient files from being committed
+analyses/02_mri_trend/run.py   the whole analysis, one command
+otb/mri.py                     finds and loads the scans, flags the rough ones
+otb/mri_measure.py             cavity, swelling, density, mirror side
+otb/mri_trend.py               trend, smallest real change, verdict
+results/                       the derived table, trend summary and figure
+runs/02_mri_trend.ks.json      every claim with its numbers, controls, open questions
+tests/                         fake data and fake brains only
+docs/                          question, method, findings, open questions, style guide
+assets/                        the plates, drawn by assets/src/make_art.py
+scripts/                       the guard that stops patient files being committed
 ```
 
 </details>
 
 <details>
-<summary><b>How we handle Dan's data</b></summary>
+<summary>How we handle Dan's data</summary>
 
 - MRI files and genetic data never go on GitHub. A check runs before every commit and blocks them.
 - We only publish summary numbers and charts, never scan images.
@@ -112,5 +124,5 @@ Full terms: [`docs/DATA_TERMS.md`](docs/DATA_TERMS.md)
 ---
 
 <p align="center">
-  <sub>Data: <b>Dan S. / <a href="https://openastrocytoma.com">openastrocytoma.com</a></b> · Made by <a href="https://github.com/DanielIbraev">Daniel Ibraev</a> at Sundai Hack 152 with Research to the People</sub>
+  <sub>Data: Dan S. / <a href="https://openastrocytoma.com">openastrocytoma.com</a> · Made by <a href="https://github.com/DanielIbraev">Daniel Ibraev</a> at Sundai Hack 152 with Research to the People</sub>
 </p>

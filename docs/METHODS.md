@@ -1,18 +1,20 @@
 # Methods
 
-Fill this in as you build, not at the end. A reviewer should be able to rerun the analysis from this file alone. Every number in `docs/FINDINGS.md` points at a section here.
+A reviewer should be able to rerun the analysis from this file alone. Every number in `docs/FINDINGS.md` points at a section here and at a `Claim` in `runs/02_mri_trend.ks.json`.
 
 ## Research question
 
-> One sentence. State what would count as a yes, a no, and an inconclusive result, before you look.
+Across 20 aligned MRI scans from different machines, does the bright FLAIR volume or the relative ADC near the surgical cavity change by more than the measurement can resolve? Before looking, we set the calls: a trend whose 95% interval excludes zero is "rising" or "falling", one whose interval includes zero is "no trend found", and the healthy-side mirror region has to read near zero for any of it to count.
 
 ## Data used
 
-| File | Folder | Version | sha256 | What it contributes |
-|---|---|---|---|---|
-| | | | | |
+All from the MRI bundle (`2 Imaging/nifti`), kept in `data/private/` and never committed. The run pins them with two combined sha256 digests (one over the 61 scan files, one over the two masks), recorded in the run JSON. The digests are built from per-file hashes so the file names, which carry scan dates, stay out of the output.
 
-Checksums come from `otb.schema.sha256_file`. Record them so a reviewer can confirm they used the same files.
+| File | What it contributes |
+|---|---|
+| `scans/<date>_{flair,adc,t1post}.nii.gz` | The images, one 1 mm grid |
+| `masks/brainmask.nii.gz`, `masks/intracranial_envelope.nii.gz` | Brain and brain-plus-cavity, for the cavity and the regions |
+| `viewer_volumes.csv` | The data lab's own per-scan volumes, as a comparison |
 
 ### Loading (`otb/mri.py`)
 
@@ -40,15 +42,15 @@ Six of the 20 dates carry at least one flag.
 
 ### Measurement (`otb/mri_measure.py`)
 
-1. **Cavity.** "Envelope minus brain mask" holds the cavity, but also the ventricles and the fluid around the brain. Those come in left-right pairs; the cavity doesn't. So we keep non-brain voxels whose mirror image across the midline is solid brain (at least `CAVITY_MIRROR_ERODE_MM = 3` mm deep). Then we apply one opening and keep the largest piece. The masks are a single set in the 3 Feb 2026 space, so the cavity is a fixed anchor, not a per-date measurement.
-2. **Regions.** The ROI is brain tissue within `ROI_DISTANCE_MM = 40` mm of the cavity, on the cavity's side, minus a `SURFACE_RIM_MM = 3` mm rim at the outer surface. Depth is measured from brain mask ∪ envelope, so tissue on the cavity wall is kept. The control region is the ROI's mirror image on the healthy side.
-3. **Reference tissue.** This is brain on the healthy side at least `REFERENCE_DEPTH_MM = 15` mm deep, which is mostly white matter. Fluid is dropped per scan: voxels with ADC above `CSF_ADC_RATIO = 2.5` × a first-pass median. The cut-off is relative, so it scales with the scanner.
-4. **Normalization.** Each scan's FLAIR and ADC are divided by their median over the reference tissue. A scanner that reads everything brighter cancels out; a unit test checks this.
-5. **Numbers per scan.**
+1. Cavity. "Envelope minus brain mask" holds the cavity, but also the ventricles and the fluid around the brain. Those come in left-right pairs; the cavity doesn't. So we keep non-brain voxels whose mirror image across the midline is solid brain (at least `CAVITY_MIRROR_ERODE_MM = 3` mm deep). Then we apply one opening and keep the largest piece. The masks are a single set in the 3 Feb 2026 space, so the cavity is a fixed anchor, not a per-date measurement.
+2. Regions. The ROI is brain tissue within `ROI_DISTANCE_MM = 40` mm of the cavity, on the cavity's side, minus a `SURFACE_RIM_MM = 3` mm rim at the outer surface. Depth is measured from brain mask ∪ envelope, so tissue on the cavity wall is kept. The control region is the ROI's mirror image on the healthy side.
+3. Reference tissue. This is brain on the healthy side at least `REFERENCE_DEPTH_MM = 15` mm deep, which is mostly white matter. Fluid is dropped per scan: voxels with ADC above `CSF_ADC_RATIO = 2.5` × a first-pass median. The cut-off is relative, so it scales with the scanner.
+4. Normalization. Each scan's FLAIR and ADC are divided by their median over the reference tissue. A scanner that reads everything brighter cancels out; a unit test checks this.
+5. Numbers per scan:
    - FLAIR-bright volume (mL) is the ROI voxels with normalized FLAIR > `FLAIR_RATIO_THRESHOLD = 1.8`. The same count on the mirror region is the control.
-   - Relative ADC is the median ADC in the bright tissue ÷ the reference median. It isn't reported if fewer than 50 voxels qualify.
+   - Relative ADC is the median ADC over the whole ROI, divided by the reference median, with fluid dropped by the same 2.5× rule. The figure shows this one. We also store it for the bright voxels only (`radc_bright`), which isn't reported when fewer than 50 voxels qualify.
 
-**Checks run on the real bundle (Step 3, before any results were written):**
+Checks run on the real bundle in Step 3, before any results were written:
 
 | Check | Expected | Got |
 |---|---|---|
@@ -56,53 +58,60 @@ Six of the 20 dates carry at least one flag.
 | Cavity volume | Close to the viewer's 46.3 mL for the masks' date (the bundle README allows up to about 3 mL software difference) | 47.1 mL. Sweeping the mirror erosion from 2 to 4 mm gives 52 to 44 mL, so the anchor isn't fragile |
 | All files on one grid | Same affine as the masks | Yes, all 61 |
 | Healthy-side ADC reference | 700 to 800 on 3 T (bundle README); higher on the two 1.5 T dates | 692 to 787 on 3 T; 847 and 918 on the 1.5 T dates |
-| Mirror region at the 1.8 cut-off | About 0 mL on every scan | At most 0.4 mL on all 20 scans |
+| Mirror region at the 1.8 cut-off | About 0 mL on every scan | At most 0.45 mL on all 20 scans |
 
-**Choosing the cut-off.** We picked it with the control, not the outcome: 1.8 is the lowest ratio at which the healthy mirror region stays near zero on every scan. At 1.4 the mirror region shows a median of 28 mL of "bright" tissue, which is normal grey matter, so that cut-off measures protocol, not disease. At 1.6 it shows 2 mL. Results are reported at 1.6, 1.8 and 2.0.
+### Choosing the cut-off
 
-**Agreement with the viewer's numbers.** Spearman ρ between our post-operative FLAIR-bright volume and the viewer's strict (99.5th) volume is about 0.4 over 18 scans. Both series fall after surgery through mid-2024 and then flatten. The viewer's method isn't documented, beyond the percentile names suggesting whole-image cut-offs, so we report the agreement and don't tune toward it.
+We picked it with the control, not the outcome: 1.8 is the lowest ratio at which the healthy mirror region stays near zero on every scan. At 1.4 the mirror region shows a median of 28 mL of "bright" tissue, which is normal grey matter, so that cut-off measures protocol, not disease. At 1.6 it shows 2 mL. Results are reported at 1.6, 1.8 and 2.0.
 
-## Processing steps
+### Agreement with the viewer's numbers
 
-Number each step. For each: what goes in, what comes out, and the one-line reason for any choice.
+Spearman ρ between our post-operative bright FLAIR volume and the viewer's strict (99.5th) volume is 0.41 over 18 scans (0.31 against the broad one). Both fall steeply after surgery. After that they part: ours drifts up slowly and the viewer's drifts down slowly (see the trend section). The bundle doesn't say how the viewer's cut-offs are set. If they are percentiles of each scan's own brain, a fixed share of voxels counts as bright on every scan, which would hide a slow rise. We report the gap and don't tune toward either series.
 
-1.
-2.
-3.
+### Trend and the smallest real change (`otb/mri_trend.py`)
 
-## Choices and thresholds
+1. Time is days since the 28 Dec 2023 surgery. No calendar dates go into the outputs.
+2. Scans in the first `SETTLE_DAYS = 180` days are shown but not trended. Surgery, then radiation with temozolomide, swell and scar the area for months, and the steep early fall in the figure is that settling. Six months is our choice, and it is an open question for the radiologists.
+3. The main scan set is the settled scans with no quality flag: 12 scans over 1.9 years. The sensitivity set adds the 3 flagged settled scans (15 scans, 2.4 years).
+4. The trend is the Theil-Sen slope (the median of all pairwise slopes), with its 95% interval from `scipy.stats.theilslopes`. With 12 points, one odd scan can't drag it the way it drags a least-squares line.
+5. The smallest real change (MDC95) is 1.96 × 1.4826 × the median absolute deviation of the differences between consecutive scans. A difference between two scans carries the error of both, so this is the 95% bar for one scan-to-scan step. Real change between scans also lands in the differences, so the bar is, if anything, too high.
+6. `change_vs_noise` is the whole drift over the window (slope × years) divided by that bar. Below 1, no single pair of scans can show the drift; it appears only across the series.
 
-Every constant in the code appears here with its justification and what happens if you move it.
-
-| Constant | Value | Why this value | Effect of changing it |
+| Constant | Value | Why | If you move it |
 |---|---|---|---|
-| | | | |
-
-## Normalization
-
-State what each measurement is normalized to and why. If measurements come from different machines, assays or assay versions, say how you made them comparable, or say plainly that you did not and kept them separate.
+| `ROI_DISTANCE_MM` | 40 | Covers the cavity wall and the tissue around it on one side | Bigger mixes in more distant tissue |
+| `REFERENCE_DEPTH_MM` | 15 | Deep enough to be mostly white matter | Shallower adds grey matter and noise |
+| `CSF_ADC_RATIO` | 2.5 | Fluid ADC runs about 3× tissue | Lower starts dropping tissue |
+| `FLAIR_RATIO_THRESHOLD` | 1.8 (also 1.6, 2.0) | Lowest cut-off where the mirror reads near 0 mL | See "Choosing the cut-off" |
+| `SETTLE_DAYS` | 180 | Leaves out early surgical and radiation change | Shorter pulls the trend down, since early scans are high |
 
 ## Negative controls
 
-A control states what should happen if the method works, and what actually happened.
-
 | Control | What should happen if the method works | What happened | Passed |
 |---|---|---|---|
-| | | | |
+| Mirror region, volume | Near 0 mL on every post-op scan | At most 0.45 mL, median 0.13 mL | Yes |
+| Mirror region, trend | No trend | Rising, +0.20 mL a year (95% +0.05 to +0.31), about 11% of the rate near the cavity | No |
+| Healthy-side relative ADC | Close to 1.0, no trend | Median 1.002, no trend found | Yes |
 
-Ideas that fit most analyses here:
-- Shuffle labels (cell states, dates, groups) and confirm the effect disappears.
-- Run the same pipeline on a part of the data where you expect no signal.
-- Use a known-positive comparison where the answer is already established, and confirm the method recovers it.
-- Hold out a timepoint or a block and check the result still holds.
+The failed control matters. The healthy side should not drift at all, and it drifts up a little. So a small part of the rise near the cavity could come from the scans themselves (protocol or processing changes over time) rather than from the tissue. The drift on the healthy side is about a ninth of the drift near the cavity, so it doesn't explain the whole rise.
 
 ## Sensitivity
 
-Show the result under at least two reasonable alternative choices (a different threshold, a different normalization, a different subset). If it flips, say so in FINDINGS.md.
+| Choice | Bright FLAIR trend (mL a year, 95%) | Call |
+|---|---|---|
+| Cut-off 1.8, unflagged (main) | +1.8 (+0.4 to +3.5) | rising |
+| Cut-off 2.0, unflagged | +1.6 (+0.3 to +2.5) | rising |
+| Cut-off 1.6, unflagged | +1.4 (−3.1 to +5.5) | no trend found |
+| Cut-off 1.8, flagged scans included | +2.1 (+1.1 to +3.3) | rising |
+
+The direction holds at every setting. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero.
 
 ## What this cannot answer
 
-Be explicit. The case's own caveats belong here: pre-treatment tissue only, two labs on different blocks, pooled peptide responses, assay changes mid-series, mixed scanner field strengths, RNA predating the diet.
+- What the bright tissue is. FLAIR is bright in swelling, scarring, radiation change and tumor alike. We measure how much, not what.
+- Anything about the 1.5 T and PET-MR scans beyond their flag. They are normalized like the others, but their contrast differs in ways one ratio can't fix.
+- Exact treatment timing. The case gives months, so the markers on the figure are approximate.
+- Tumor activity. The August 2026 FET PET showed no uptake (`docs/CASE.md`). We didn't use the PET.
 
 ## Reproduce it
 
@@ -110,8 +119,8 @@ Be explicit. The case's own caveats belong here: pre-treatment tissue only, two 
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-analyses.txt
 # place the files listed above in data/private/ (not included in this repo)
-python analyses/<name>/run.py
+python analyses/02_mri_trend/run.py
 pytest -q
 ```
 
-Outputs land in `results/` and `runs/<name>.ks.json`.
+Outputs land in `results/` (`mri_trend_scans.csv`, `mri_trend_summary.csv`, `mri_trend.png`) and `runs/02_mri_trend.ks.json`. The run takes under a minute on a laptop.
