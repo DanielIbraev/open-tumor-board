@@ -171,7 +171,7 @@ def gate(password: str) -> None:
     """Stop the page until the right password is entered (kept for this browser session)."""
     if st.session_state.get("unlocked"):
         return
-    html('<p class="plate">Sundai Hack 152 · open-tumor-board</p>')
+    html('<p class="plate">Sundai Hack 153 · open-tumor-board</p>')
     st.markdown("## Dan's MRI trend")
     st.markdown("This page is shared for review. Enter the password you were given.")
     with st.form("unlock"):
@@ -193,7 +193,8 @@ with st.sidebar:
     st.markdown("**On this page**")
     for anchor, name in [("minute", "In one minute"), ("stable", "Why the reports say stable"),
                          ("real", "Is the rise real?"), ("why", "What could explain it"),
-                         ("ask", "What we'd ask"), ("helps", "Who this helps"), ("how", "How it works")]:
+                         ("ask", "What we'd ask"), ("helps", "Who this helps"), ("how", "How it works"),
+                         ("words", "Words used on this page")]:
         st.markdown(f"[{name}](#{anchor})")
     st.caption(f"{DISCLAIMER} {CREDIT}")
 
@@ -357,6 +358,64 @@ d2.download_button("Per-scan table (CSV)", (RESULTS / "mri_trend_scans.csv").rea
                    "mri_trend_scans.csv")
 d3.link_button("Code on GitHub", REPO)
 
-html(f'<div class="foot">{DISCLAIMER} {CREDIT}<br>Made at Sundai Hack 152 with Research to the '
+# ---------- plain words ----------------------------------------------------------------------
+GLOSSARY = [
+    ("The scans", [
+        ("MRI", "A scanner that uses a strong magnet to take pictures of the brain, slice by slice."),
+        ("FLAIR", "One MRI setting. Swelling, scarring and tumor all show up bright on it, and it "
+                  "can't tell them apart."),
+        ("ADC", "Another MRI setting. It shows how freely water moves. Where cells pack tightly, as "
+                "in a growing tumor, water moves less and ADC drops."),
+        ("Cavity", "The space left where surgeons removed the tumor in December 2023."),
+        ("Healthy side", "The matching spot on the other side of the brain, where there's no tumor. "
+                         "We use it as a comparison."),
+        ("1.5 T and 3 T", "How strong the scanner's magnet is. Pictures from different magnets "
+                          "don't compare directly, so we flag those scans."),
+        ("FET PET", "A different kind of scan that lights up active tumor cells. Dan's August 2026 "
+                    "one showed none."),
+    ]),
+    ("The numbers", [
+        ("mL", "Millilitre. A teaspoon holds about 5 mL. The rise we found is about 1.8 mL a year."),
+        ("Trend", "How much something changes per year, on average, across all the scans."),
+        ("Noise", "The wobble you get from the scanner and the measuring, even when nothing in the "
+                  "brain changed."),
+        ("Smallest real change", "The smallest jump between two scans that is bigger than noise. "
+                                 "Here it is 4.1 mL, which is why one scan at a time looks stable."),
+        ("95% range", "The span the true trend very likely sits in. Ours is +0.4 to +3.5 mL a year. "
+                      "It doesn't include zero, so \"no change at all\" is unlikely."),
+        ("Normalized", "Brightness measured against healthy tissue in the same scan, so a brighter "
+                       "machine doesn't look like more swelling."),
+    ]),
+    ("The checks", [
+        ("Theil-Sen", "Our way of drawing the trend line. It takes the middle of the slopes between "
+                      "every pair of scans, so one odd scan can't drag it."),
+        ("Change one choice", "Redo everything with a different reasonable setting and see if the "
+                              "answer survives. It did in 6 of 8."),
+        ("Shuffle test", "Mix up the scan dates at random 10,000 times. If time didn't matter, "
+                         "random orders would look as steep. Only 2.9% did (p = 0.029)."),
+        ("Control", "A test where the right answer is \"nothing\". If the method finds change on the "
+                    "healthy side too, part of what it finds may be the scans themselves."),
+        ("Drop one scan", "Remove each scan in turn and redo the trend. It stays between +1.5 and "
+                          "+2.5, so no single scan carries the result."),
+    ]),
+    ("The medicine and the research", [
+        ("Radiation after-effects", "Radiation can make treated tissue swell and look bright on "
+                                    "FLAIR for months or years, without any tumor growth."),
+        ("RANO", "The standard rules doctors use to decide whether a brain tumor has grown."),
+        ("PubMed and PMID", "PubMed is the main library of medical research; a PMID is a paper's "
+                            "number there. We checked every quote word for word."),
+        ("Reproducible", "Anyone can run one command and get the same numbers. There's no machine "
+                         "learning here, only plain statistics, so every step can be checked."),
+    ]),
+]
+plate("Plate VIII · plain words")
+st.header("Words used on this page", anchor="words")
+html("<p>Every term on the page, in one or two sentences.</p>")
+for group, items in GLOSSARY:
+    st.markdown(f"#### {group}")
+    html('<div class="grid g3">' + "".join(
+        f'<div class="card"><h4>{t}</h4><p>{d}</p></div>' for t, d in items) + "</div>")
+
+html(f'<div class="foot">{DISCLAIMER} {CREDIT}<br>Made at Sundai Hack 153 with Research to the '
      'People. No scan images are shown or stored here; every number comes from the analysis '
      'outputs in <code>results/</code> and <code>runs/</code>.</div>')

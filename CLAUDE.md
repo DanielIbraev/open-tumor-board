@@ -1,4 +1,4 @@
-# CLAUDE.md: open-tumor-board (Sundai Hack 152, Dan S. astrocytoma case)
+# CLAUDE.md: open-tumor-board (Sundai Hack 153, Dan S. astrocytoma case)
 
 Read this file, then `docs/CASE.md`, `docs/METHODS.md` and `docs/DATA_TERMS.md` before doing anything.
 
@@ -86,7 +86,7 @@ tests/                         # test_privacy.py, test_evidence.py, plus a test 
 6. `docs/METHODS.md`: every choice, threshold and normalization, with the reason. `docs/FINDINGS.md`: claims in plain language with their numbers. `docs/OPEN_QUESTIONS.md`: questions for the care team and the data lab, each with the data that would settle it.
 7. Evidence pass: for each hypothesis, search PubMed on public terms, verify every PMID with esummary, check each snippet appears verbatim, grade the design, and drop anything that fails. Record counts of dropped claims.
 8. `app/streamlit_app.py` reading `results/` only. Deploy to Streamlit Community Cloud.
-9. README, data credit, "Built at Sundai Hack 152", the Sundai project page and the lunch video.
+9. README, data credit, "Built at Sundai Hack 153", the Sundai project page and the lunch video.
 
 ## Coding rules
 

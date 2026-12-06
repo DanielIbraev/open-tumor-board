@@ -140,5 +140,5 @@ Full terms: [`docs/DATA_TERMS.md`](docs/DATA_TERMS.md)
 ---
 
 <p align="center">
-  <sub>Data: Dan S. / <a href="https://openastrocytoma.com">openastrocytoma.com</a> · Made by <a href="https://github.com/DanielIbraev">Daniel Ibraev</a> at Sundai Hack 152 with Research to the People</sub>
+  <sub>Data: Dan S. / <a href="https://openastrocytoma.com">openastrocytoma.com</a> · Made by <a href="https://github.com/DanielIbraev">Daniel Ibraev</a> at Sundai Hack 153 with Research to the People</sub>
 </p>
