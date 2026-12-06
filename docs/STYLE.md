@@ -13,13 +13,13 @@ Flat colours only. No gradients, glows or drop shadows.
 | Ink | `#2B231C` | Line work, titles |
 | Faded ink | `#5E5044` | Hatching, captions |
 | Rule | `#B8A684` | Graph-paper grid |
-| Oxblood | `#9B3A2E` | Swelling volume (FLAIR) and nothing else |
+| Oxblood | `#9B3A2E` | Bright FLAIR volume and nothing else |
 | Indigo | `#2F4868` | Tissue density (ADC) and nothing else |
 | Ochre | `#B5852A` | A scan from an older machine or with odd settings |
 | Verdigris | `#4C7A5C` | A check that passed |
 | Plum | `#6E3F66` | A check that failed |
 
-Oxblood always means swelling. If that holds everywhere, the charts need less explaining.
+Oxblood always means bright FLAIR volume. If that holds everywhere, the charts need less explaining.
 
 ## Type
 

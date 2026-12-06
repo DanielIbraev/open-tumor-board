@@ -7,7 +7,7 @@
 
 ## What this is
 
-Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with earlier scans, and so far every report has said nothing grew.
+Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with earlier scans, and so far no report has found progression.
 
 He shared his data publicly so other people could work on it. We took one of the questions he asked: his 20 scans came from different machines with different settings, so is a change between two scans real, or is it the machine? We measure every scan the same way, against healthy tissue from the same scan, and work out how big a change has to be before you can believe it.
 
@@ -17,21 +17,21 @@ He shared his data publicly so other people could work on it. We took one of the
   <img src="assets/result.svg" alt="Chart of bright FLAIR volume near the surgical cavity across 20 scans: high after surgery, low by six months, then rising slowly at about 1.8 mL a year. A ledger of five checks sits beside it." width="100%">
 </p>
 
-Around the hole left by surgery, the amount of tissue that looks bright on FLAIR (the setting where swelling and scarring show up) fell fast for six months after the operation. Since then it has crept up by about 1.8 mL a year. The uncertainty runs from 0.4 to 3.5 mL a year, so it is unlikely to be zero.
+Around the hole left by surgery, the amount of tissue that looks bright on FLAIR (the setting where swelling and scarring show up) fell fast for six months after the operation. Since then it has crept up by about 1.8 mL a year. The uncertainty runs from 0.4 to 3.5 mL a year. That misses zero, but only just: leave out the first settled scan and it reaches zero.
 
-That rise is too slow to see from one scan to the next. A single scan-to-scan change has to pass 4.1 mL before it stands out from the noise, and none of them does, which fits every report finding no progression. The rise only shows when all twelve settled scans are lined up.
+That rise is too slow to see from one scan to the next. A single scan-to-scan change has to pass 4.1 mL before it stands out from the noise, and no step between neighbouring settled scans does, which fits every report finding no progression. The rise only shows when all twelve settled scans are lined up.
 
-Water movement in the same area (ADC, which tends to drop where cells pack tightly) hasn't changed at all.
+Water movement in the same area (ADC) shows no trend. That's a weak clue: ADC tends to drop where cells pack tightly, but IDH-mutant tumors like Dan's often keep a high ADC anyway.
 
 This doesn't say the tumor is growing. Bright FLAIR near a treated cavity can be swelling, scar, radiation damage or tumor, and this method can't tell which. It's a measured question for the radiologists, and the full wording is in [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).
 
 ## What happens next
 
-The explanations predict different futures, so the coming scans can test them. If it's radiation after-effects, the rise should level off; if it's something that keeps going, it keeps rising. One more scan can't tell those apart (it picks right 54% of the time). About eight more, at Dan's usual pace of one every 8 weeks, can, with 90% confidence, around January 2028. We wrote that down before those scans exist. The plan, and how each open question would change it, is in [`docs/RESEARCH_PLAN.md`](docs/RESEARCH_PLAN.md).
+The explanations predict different futures, so the coming scans can test them. If it's radiation after-effects, the rise should level off; if it's something that keeps going, it keeps rising. One more scan can't tell those apart (it picks right 54% of the time). About eight more, at Dan's usual pace of one every 8 weeks, pick the right one 90% of the time, around January 2028 (at the slower 12-week pace of the last two scans, six scans, around March 2028). That assumes the two simple paths are the real choices. We wrote that down before those scans exist. The plan, and how each open question would change it, is in [`docs/RESEARCH_PLAN.md`](docs/RESEARCH_PLAN.md).
 
 ## What the papers say
 
-We checked 12 quotes from 9 PubMed papers, each one confirmed word for word against its abstract ([`results/mri_trend_evidence.csv`](results/mri_trend_evidence.csv)). Two of them changed how we read our own result. In a series of low-grade gliomas, FLAIR swung for about 18 months after radiation before it settled (PMID 40814426), and RANO 2.0 measures change from the scan after radiation, not after surgery (PMID 37774317). Dan's radiation probably ended around mid-2024, close to where our trend starts, so part of the rise may be the brain still settling after radiation. Another paper found that photon radiation kept changing the untreated side of the brain for three years (PMID 39126664), which could explain our failed healthy-side check. The papers also back the method itself: following volume across the whole series, not comparing one scan with the last (PMID 34751786, 42430039). Both points went onto the list of questions for the care team.
+We checked 12 quotes from 9 PubMed papers, each one confirmed word for word against its abstract ([`results/mri_trend_evidence.csv`](results/mri_trend_evidence.csv)). Two of them changed how we read our own result. In a series of low-grade gliomas, FLAIR swung for about 18 months after radiation before it settled (PMID 40814426), and RANO 2.0 measures change from the scan after radiation, not after surgery (PMID 37774317). Dan's radiation probably ended in the first half of 2024 (we don't have the date), at or a few months before where our trend starts, so part of the rise may be the brain still settling after radiation. Another paper found that photon radiation kept changing the untreated side of the brain through three years of follow-up (PMID 39126664), which could explain our failed healthy-side check. The papers also back the method: volume is steadier than flat 2D measurement (PMID 34751786), and a 2026 review says to judge these tumors by their trajectory rather than a single scan (PMID 42430039). Both points went onto the list of questions for the care team.
 
 ## How it works
 
@@ -41,8 +41,8 @@ We checked 12 quotes from 9 PubMed papers, each one confirmed word for word agai
 
 | Measure | What it means | Colour |
 |---|---|---|
-| Swelling (FLAIR) | Millilitres of bright tissue within 40 mm of the cavity | oxblood |
-| Density (ADC) | How freely water moves there, compared with healthy tissue. Tumor packs cells tight and slows it; swelling doesn't | indigo |
+| Bright tissue (FLAIR) | Millilitres of bright tissue within 40 mm of the cavity | oxblood |
+| Density (ADC) | How freely water moves there, compared with healthy tissue. Tightly packed cells slow it and swelling speeds it up, but it's a weak clue in IDH-mutant tumors | indigo |
 | Scan quality | Older machine, thick slices or unusual settings. These scans get an ochre ring | ochre |
 
 ## Checking our own work
@@ -57,7 +57,7 @@ Then we shuffled the order of the scans 10,000 times. A shuffled order gives a t
 
 We also ran the same measurement on the mirror-image spot in the healthy half of the brain, where nothing should be happening. It reads near zero on every scan (0.45 mL at most), but it creeps up too, at about a ninth of the rate near the cavity. We count that as a failed check. The healthy side's overall brightness is flat, so the scans aren't simply getting brighter; the creep is in its brightest few voxels. Whether the image processing changed is one of our questions for the data lab.
 
-The data lab's own whole-brain numbers rank the scans in a similar order to ours, but their slow trend goes down. We don't know how their cut-offs are set, and that's on the list of questions too.
+The data lab's own whole-brain numbers fall after surgery like ours, but across the settled scans the two don't line up, and their slow trend goes down. We don't know how their cut-offs are set, and that's on the list of questions too.
 
 The method caught two of our own mistakes on the way. The first version found a cavity three times too big because it counted the brain's normal fluid spaces. The healthy-side check also showed that our first brightness cut-off was counting normal grey matter. Both fixes are written up in [`docs/METHODS.md`](docs/METHODS.md), and all the numbers are in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
@@ -84,7 +84,7 @@ The method caught two of our own mistakes on the way. The first version found a 
 |---|---|
 | Astrocytoma | A kind of brain tumor. Dan's is "IDH-mutant, grade 4" |
 | MRI | A brain scan made with magnets |
-| FLAIR | An MRI setting where swelling shows up bright |
+| FLAIR | An MRI setting where swelling, scarring and tumor all show up bright |
 | ADC | An MRI map of how freely water moves. Low means tightly packed cells |
 | Cavity | The hole left where the tumor was removed |
 | 1.5 T / 3 T | Magnet strength. Different machines make the same brain look a bit different |

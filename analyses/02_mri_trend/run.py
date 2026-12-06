@@ -502,7 +502,8 @@ def main() -> None:
         Claim(id="c6", statement=f"The data lab's own whole-brain strict FLAIR volume, over the same "
               f"scans, is {v['verdict']} ({v['slope_per_year']:+.2f} mL/yr, 95% "
               f"{v['slope_lo']:+.2f} to {v['slope_hi']:+.2f}). Per scan, the two rank the scans "
-              f"loosely alike (Spearman {rho_strict.statistic:.2f}, n={len(merged)} post-op).",
+              f"loosely alike across all post-op scans (Spearman {rho_strict.statistic:.2f}, "
+              f"n={len(merged)}), mostly because both fall after surgery.",
               value={"viewer_strict_trend": v.to_dict(),
                      "rho_strict": round(float(rho_strict.statistic), 3),
                      "p_strict": round(float(rho_strict.pvalue), 4),
@@ -591,7 +592,7 @@ def main() -> None:
     stable = f["verdict"] == "no trend found" and r["verdict"] == "no trend found"
     ks.hypotheses.append(Hypothesis(
         id="h1", statement="The region around the cavity has been stable since the post-treatment "
-                           "changes settled, as the radiology reports say.",
+                           "changes settled.",
         status="supported" if stable else "inconclusive",
         based_on_claims=["c2", "c3", "c4", "c5", "c6", "c7"],
         test_that_would_decide="A radiologist's read of whether a slow rise of a couple of mL a "
@@ -625,8 +626,8 @@ def main() -> None:
         question=f"Is a slow rise in bright FLAIR near the cavity of about "
                  f"{f['slope_per_year']:.1f} mL a year, with no change in ADC, what you would "
                  f"expect after this treatment course?",
-        why_it_matters="It is too small to see between any two scans, and the reports call "
-                       "the scans stable, but it shows up across the series.",
+        why_it_matters="It is too small to see from one scan to the next, and no report has "
+                       "found progression, but it shows up across the series.",
         data_needed="A radiologist's view, and whether the 3 T protocol changed over 2024 to 2026."))
     ks.consensus_answer = (
         f"Bright FLAIR within 40 mm of the cavity is {f['verdict']} slowly "

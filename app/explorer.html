@@ -79,7 +79,7 @@
   <p id="lede"></p>
   <div id="controls">
     <div class="row"><span class="lab">What to measure</span>
-      <button class="pill" data-k="measure" data-v="flair">Swelling (FLAIR)</button>
+      <button class="pill" data-k="measure" data-v="flair">Bright tissue (FLAIR)</button>
       <button class="pill" data-k="measure" data-v="adc">Cell packing (ADC)</button></div>
     <div class="row"><span class="lab">Brightness cut-off</span>
       <button class="pill" data-k="cut" data-v="16">1.6 loose</button>
@@ -169,7 +169,7 @@ function isAdc() { return ui.step === 3 && ui.measure === 'adc'; }
 
 const WHY = {
   measure: {flair: 'Bright FLAIR volume: millilitres of tissue near the cavity that look bright, where swelling, scarring and tumor all show up.',
-            adc: 'ADC measures how freely water moves. It drops where cells pack tightly, as tumor tends to. 1.0 means the same as healthy tissue.'},
+            adc: 'ADC measures how freely water moves. It drops where cells pack tightly, though IDH-mutant tumors often keep it high. 1.0 means the same as healthy tissue.'},
   cut: {16: 'A looser cut-off also counts some normal grey matter, so every scan reads higher and the line gets noisier.',
         18: 'Our main cut-off: 1.8 times as bright as healthy white matter, picked with the healthy side before we looked at any trend.',
         20: 'A stricter cut-off counts only the brightest tissue. Smaller numbers, same direction.',
@@ -189,14 +189,14 @@ const NOTES = {
           [G(26, '<rect x="1" y="2" width="24" height="12" fill="#E3D5B8" stroke="#B5852A" stroke-dasharray="3 3"/>'), 'noise: ±4.1 mL'],
           [G(26, '<rect x="1" y="2" width="24" height="12" fill="none" stroke="#B8A684"/><path d="M3 14 L13 2 M11 14 L21 2 M19 14 L25 7" stroke="#B8A684"/>'), 'first 6 months, not counted'],
           [G(12, '<line x1="6" x2="6" y1="0" y2="16" stroke="#5E5044" stroke-dasharray="2 2"/>'), 'a treatment starts']],
-         'Every pair stays inside its band, so every report says "stable".'),
+         'No step between neighbouring settled scans leaves its band, which fits every report finding no progression.'),
   2: KEY([[G(26, '<line x1="1" x2="25" y1="8" y2="8" stroke="#9B3A2E" stroke-width="2" stroke-dasharray="6 3"/>'), 'the trend'],
           [G(26, '<path d="M1 8 L25 2 L25 14 Z" fill="#9B3A2E" opacity=".18"/>'), '95% range of the slope'],
           [G(26, '<line x1="1" x2="25" y1="8" y2="8" stroke="#5E5044" stroke-width="1.3" stroke-dasharray="5 4"/>'), 'healthy side']],
          'Small steps, mostly one way, add up.'),
 };
 const LEDE = {
-  1: 'Each scan next to the one before. A step has to leave the shaded band to count as real. None does.',
+  1: 'Each scan next to the one before. A step has to leave the shaded band to count as real. None of these does.',
   2: 'All twelve settled scans at once. Small steps, mostly up.',
   3: 'Change one choice and the chart redraws. The hollow marker stays on our main answer.',
 };

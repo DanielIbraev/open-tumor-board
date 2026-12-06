@@ -142,7 +142,7 @@
     },
     {
       "id": "c6",
-      "statement": "The data lab's own whole-brain strict FLAIR volume, over the same scans, is no trend found (-1.26 mL/yr, 95% -3.30 to +0.08). Per scan, the two rank the scans loosely alike (Spearman 0.41, n=18 post-op).",
+      "statement": "The data lab's own whole-brain strict FLAIR volume, over the same scans, is no trend found (-1.26 mL/yr, 95% -3.30 to +0.08). Per scan, the two rank the scans loosely alike across all post-op scans (Spearman 0.41, n=18), mostly because both fall after surgery.",
       "value": {
         "viewer_strict_trend": {
           "scan_set": "settled, unflagged",
@@ -414,7 +414,7 @@
   "hypotheses": [
     {
       "id": "h1",
-      "statement": "The region around the cavity has been stable since the post-treatment changes settled, as the radiology reports say.",
+      "statement": "The region around the cavity has been stable since the post-treatment changes settled.",
       "status": "inconclusive",
       "based_on_claims": [
         "c2",
@@ -580,7 +580,7 @@
   "open_questions": [
     {
       "question": "Is a slow rise in bright FLAIR near the cavity of about 1.8 mL a year, with no change in ADC, what you would expect after this treatment course?",
-      "why_it_matters": "It is too small to see between any two scans, and the reports call the scans stable, but it shows up across the series.",
+      "why_it_matters": "It is too small to see from one scan to the next, and no report has found progression, but it shows up across the series.",
       "data_needed": "A radiologist's view, and whether the 3 T protocol changed over 2024 to 2026."
     },
     {

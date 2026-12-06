@@ -58,6 +58,7 @@ button, summary {{ font-family: {SERIF} !important; }}
 .block-container, [data-testid="stMainBlockContainer"] {{ max-width: 1180px !important; margin: 0 auto;
   padding: 2.4rem 2.5rem 3rem !important; }}
 @media (max-width: 700px) {{ .block-container, [data-testid="stMainBlockContainer"] {{ padding: 1.6rem 1rem 2.5rem !important; }} }}
+[data-testid="stExpander"] table {{ display: block; overflow-x: auto; max-width: 100%; }}
 .stMarkdown > div > p, .lede, .note {{ max-width: 50rem; }}
 .card p {{ max-width: none; }}
 h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; margin-top: 2.6rem; }}
@@ -242,7 +243,7 @@ if _pw:
 
 with st.sidebar:
     st.markdown("**On this page**")
-    for anchor, name in [("minute", "In one minute"), ("stable", "Why the reports say stable"),
+    for anchor, name in [("minute", "In one minute"), ("stable", "Why no step stands out"),
                          ("real", "Is the rise real?"), ("why", "What could explain it"),
                          ("ask", "What we'd ask"), ("next", "What happens next"),
                          ("helps", "Who this helps"), ("how", "How it works"),
@@ -371,7 +372,6 @@ EVIDENCE = [
     ("Overall scan brightness stays flat", ("", "no", "")),
     ("The data lab's whole-brain numbers slope down", ("", "fit", "")),
     (f"The rise survives {n_rise} of {len(alts)} changed choices and 10,000 shuffles", ("fit", "", "fit")),
-    ("Water movement (ADC) hasn't changed", ("fit", "", "no")),
     ("August 2026 PET scan: no uptake", ("", "", "no")),
     ("Every radiology report: no progression", ("", "", "no")),
 ]
@@ -452,7 +452,7 @@ plate("Plate VII · why it's useful")
 st.header("Who this helps", anchor="helps")
 HELPS = [("Dan and his family", "One clear question for the next appointment."),
          ("His radiologists", "Every scan measured the same way, read as one trend."),
-         ("The data lab", "Two concrete questions about their numbers."),
+         ("The data lab", "Three concrete questions about their numbers."),
          ("Other patients", "Open code another team can adapt to other patients' scans.")]
 html('<div class="grid g4">' + "".join(f'<div class="card"><h4>{who}</h4><p>{what}</p></div>'
                                        for who, what in HELPS) + "</div>")
@@ -478,15 +478,16 @@ GLOSSARY = [
         ("MRI", "A scanner that uses a strong magnet to take pictures of the brain, slice by slice."),
         ("FLAIR", "One MRI setting. Swelling, scarring and tumor all show up bright on it, and it "
                   "can't tell them apart."),
-        ("ADC", "Another MRI setting. It shows how freely water moves. Where cells pack tightly, as "
-                "in a growing tumor, water moves less and ADC drops."),
+        ("ADC", "Another MRI setting. It shows how freely water moves. Where cells pack tightly, "
+                "water moves less and ADC drops. Dan's shows no trend, but IDH-mutant tumors often "
+                "keep a high ADC, so that's a weak clue."),
         ("Cavity", "The space left where surgeons removed the tumor in December 2023."),
         ("Healthy side", "The matching spot on the other side of the brain, where there's no tumor. "
                          "We use it as a comparison."),
         ("1.5 T and 3 T", "How strong the scanner's magnet is. Pictures from different magnets "
                           "don't compare directly, so we flag those scans."),
-        ("FET PET", "A different kind of scan that lights up active tumor cells. Dan's August 2026 "
-                    "one showed none."),
+        ("FET PET", "A different kind of scan, where active tumor cells often light up. Dan's "
+                    "August 2026 one showed no uptake: reassuring, but not proof on its own."),
     ]),
     ("The numbers", [
         ("mL", "Millilitre. A teaspoon holds about 5 mL. The rise we found is about 1.8 mL a year."),
@@ -494,9 +495,9 @@ GLOSSARY = [
         ("Noise", "The wobble you get from the scanner and the measuring, even when nothing in the "
                   "brain changed."),
         ("Smallest real change", "The smallest jump between two scans that is bigger than noise. "
-                                 "Here it is 4.1 mL, which is why one scan at a time looks stable."),
-        ("95% range", "The span the true trend very likely sits in. Ours is +0.4 to +3.5 mL a year. "
-                      "It doesn't include zero, so \"no change at all\" is unlikely."),
+                                 "Here it is 4.1 mL, which is why no single step stands out."),
+        ("95% range", "The range of trends the data fit well. Ours is +0.4 to +3.5 mL a year. It "
+                      "just misses zero, and reaches zero if the first settled scan is left out."),
         ("Normalized", "Brightness measured against healthy tissue in the same scan, so a brighter "
                        "machine doesn't look like more swelling."),
     ]),
@@ -511,21 +512,22 @@ GLOSSARY = [
                     "healthy side too, part of what it finds may be the scans themselves."),
         ("Drop one scan", "Remove each scan in turn and redo the trend. The slope stays between +1.5 "
                           "and +2.5, but without the first settled scan zero is back in the range."),
-        ("Prediction", "Saying what the next scans should show before they exist. The date it went "
-                       "into the code history proves we didn't change it afterwards."),
+        ("Prediction", "Saying what the next scans should show before they exist. We pushed it to "
+                       "GitHub, which records when we wrote it."),
         ("Coin flip", "One new scan picks the right future only about 54% of the time, barely better "
-                      "than guessing. About 8 scans together get to 90%."),
+                      "than guessing. About 8 scans together pick right 90% of the time."),
     ]),
     ("The medicine and the research", [
         ("Radiation after-effects", "Radiation can make treated tissue swell and look bright on "
                                     "FLAIR for months or years, without any tumor growth."),
-        ("RANO", "The standard rules doctors use to decide whether a brain tumor has grown."),
+        ("RANO", "Shared rules for judging whether a brain tumor has grown, used mainly in clinical trials."),
         ("PubMed and PMID", "PubMed is the main library of medical research; a PMID is a paper's "
                             "number there. We checked every quote word for word."),
         ("Validation", "Testing a method on cases where the answer is already known, to see how "
                        "often it's right."),
-        ("Reproducible", "Anyone can run one command and get the same numbers. There's no machine "
-                         "learning here, only plain statistics, so every step can be checked."),
+        ("Reproducible", "Anyone can run one command and get the same numbers. Our steps use plain "
+                         "statistics, no machine learning. The brain masks and alignment came from "
+                         "the data lab, and we don't know how they made them."),
     ]),
 ]
 plate("Plate IX · plain words")

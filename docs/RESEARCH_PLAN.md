@@ -2,7 +2,7 @@
 
 Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com
 
-This is the "so what". The analysis found a slow rise that no single report can see, and it can't say what causes it. This page sets out what would answer that, what we predict will happen, and what the work becomes if it's funded.
+This is the "so what". The analysis found a slow rise too small to see from one scan to the next, and it can't say what causes it. This page sets out what would answer that, what we predict will happen, and what the work becomes if it's funded.
 
 ## 1. What reviewers look for
 
@@ -20,17 +20,17 @@ What separates research from a demo, across all of these: a question that could 
 
 ## 2. The prediction, written before the scans exist
 
-The explanations predict different futures. Published volumetric series see FLAIR changes after radiation settle about 1.5 years later (PMID 40814426), and white-matter change after photon radiation can keep growing for about three years (PMID 39126664). A 2026 review says to judge these tumors by their trajectory, not a single scan (PMID 42430039).
+The explanations predict different futures. Published volumetric series see FLAIR changes after radiation settle about 1.5 years later (PMID 40814426), and white-matter change after photon radiation kept progressing through three years of follow-up in one series (PMID 39126664). A 2026 review says to judge these tumors by their trajectory, not a single scan (PMID 42430039).
 
 | If it's mostly... | The next scans should... |
 |---|---|
-| Radiation after-effects | Level off, at about today's level (7.9 mL on the trend line), probably by about three years after radiation |
+| Radiation after-effects | Level off at some point. FLAIR change settled after about 1.5 years in one series (PMID 40814426), but photon change kept progressing through three years in another (PMID 39126664), so the leveling may come later than today |
 | The scans themselves | Move with protocol changes, and the healthy side keeps creeping too |
 | Something that keeps going | Keep rising at about 1.8 mL a year |
 
-How long until we can tell (claim c9, `docs/METHODS.md`, "Next scans"): one more scan picks the right path only 54% of the time, so a single scan going up or down means very little either way. At Dan's usual pace of a scan every 8 weeks, six more scans reach 80% and eight reach 90%, around January 2028. Each new scan goes into `analyses/02_mri_trend/run.py` and the forecast updates.
+How long until we can tell (claim c9, `docs/METHODS.md`, "Next scans"): one more scan picks the right path only 54% of the time, so a single scan going up or down means very little either way. At Dan's usual pace of a scan every 8 weeks, six more scans reach 80% and eight reach 90%, around January 2028. At the slower 12-week pace of the last two scans, six reach 90%, around March 2028. The model treats both paths as fixed lines and the noise as known, so these are estimates of when, not promises. Each new scan goes into `analyses/02_mri_trend/run.py` and the forecast updates.
 
-This prediction was committed to the repo on 6 Dec 2026. The commit date is the timestamp.
+This prediction was pushed to GitHub on 6 Dec 2026, and the pushed commit records when we wrote it.
 
 ## 3. How each open question changes the plan
 
@@ -38,9 +38,9 @@ These are the questions in `docs/OPEN_QUESTIONS.md`, with what each answer would
 
 | Question | If the answer is... | Then... |
 |---|---|---|
-| When did radiation end? | Around mid-2024, as we estimated | The trend starts close to the post-radiation scan RANO 2.0 uses as the baseline, and the three-year mark is around mid-2027. Rerun with the exact date |
+| When did radiation end? | In the first half of 2024, as we estimated | The trend starts at or a few months after the post-radiation scan RANO 2.0 uses as the baseline, and the three-year mark is in the first half of 2027. Rerun with the exact date |
 | | Earlier than that | The window for after-effects closes sooner, so a rise that keeps going past it would need another explanation sooner |
-| Photon or proton? | Photon | One series saw white-matter change on the untreated side keep growing for three years. That could explain our failed healthy-side check without anything wrong with the scans |
+| Photon or proton? | Photon | One series saw white-matter change on the untreated side keep growing through three years of follow-up. That could explain our failed healthy-side check without anything wrong with the scans |
 | | Proton | That pattern differs, so the healthy-side creep points more toward the scans |
 | Can the 2026 PET-MR and 1.5 T scans be matched? | Yes | Two scans join the trend now instead of waiting four months. Both already sit above the line (8.2 and 9.8 mL), so this is the fastest way to more certainty |
 | | No | They stay out, and the timeline above stands |

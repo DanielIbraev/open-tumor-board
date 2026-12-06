@@ -38,7 +38,7 @@ Every date carries flags, and every measurement will be reported next to them. S
 | `adc_from_dti` | ADC computed from DTI, not the scanner map | Same trace ADC in principle; different processing |
 | `pre_resection` | Before the 28 Dec 2023 surgery | No cavity yet, so cavity-based measures don't apply |
 
-Six of the 20 dates carry at least one flag.
+Five of the 20 dates carry at least one flag.
 
 ### Measurement (`otb/mri_measure.py`)
 
@@ -125,9 +125,9 @@ Each row changes one thing from the main analysis (cut-off 1.8, 40 mm region, tr
 | Trend from 240 days (10 scans) | +1.7 (−0.02 to +3.6) | no trend found |
 | Flagged scans added (15 scans) | +2.1 (+1.1 to +3.3) | rising |
 | Cut-off scaled to the healthy side | +2.1 (+1.4 to +3.5) | rising |
-| Each scan dropped once | +1.5 to +2.5 (range of 12 slopes) | rising every time |
+| Each scan dropped once | +1.5 to +2.5 (range of 12 slopes) | slope positive every time; without the first settled scan the interval reaches zero (−0.02 to +2.86) |
 
-The slope barely moves, between +1.4 and +2.1 in every row. What changes is the width of the interval. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero. Starting at 240 days leaves 10 scans, and the interval just touches zero. No single scan carries the result.
+The slope barely moves, between +1.4 and +2.1 in every row. What changes is the width of the interval. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero. Starting at 240 days leaves 10 scans, and the interval just touches zero. One scan matters more than the rest: without the first settled scan (June 2024, the lowest) the interval reaches zero, so the result leans on it. `app/widgets.py` (`without_first_scan`) computes this.
 
 ## Literature check (`analyses/02_mri_trend/evidence.py`)
 
@@ -143,7 +143,7 @@ PubMed changes over time, so a search run later can return different records. Th
 
 ## Next scans (`analyses/02_mri_trend/forecast.py`)
 
-The two leading explanations predict different futures. Radiation after-effects should level off: published volumetric series see FLAIR changes settle about 1.5 years after radiation (PMID 40814426), and white-matter change after photon radiation can keep growing for about three years (PMID 39126664). A continuing process keeps rising. So we write down, before the scans exist, how long it takes to tell those two paths apart.
+The two leading explanations predict different futures. Radiation after-effects should level off: published volumetric series see FLAIR changes settle about 1.5 years after radiation (PMID 40814426), and white-matter change after photon radiation kept progressing through three years of follow-up in one series (PMID 39126664). A continuing process keeps rising. So we write down, before the scans exist, how long it takes to tell those two paths apart.
 
 - Both paths start at today's level: the trend line read at the latest scan (4 Nov 2026), 7.9 mL. One keeps rising at the measured +1.83 mL a year; the other stays flat.
 - Per-scan noise comes from the smallest real change: MDC95 = 1.96 × √2 × SD, so SD = 4.09 / 2.77 = 1.48 mL.
