@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" role="img" aria-label="MOCKUP of the planned result chart with illustrative numbers only: a line across 20 scans with an uncertainty band, a noise-floor band, amber rings on lower-quality scans, and a controls panel.">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1E2A47" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="520" fill="#0B1020"/>
+  <rect width="1280" height="520" fill="url(#grid)" opacity="0.4"/>
+
+  <!-- watermark -->
+  <text x="470" y="320" text-anchor="middle" transform="rotate(-12 470 300)" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="120" font-weight="900" fill="#E6EDF7" opacity="0.05" letter-spacing="12">MOCKUP</text>
+
+  <text x="40" y="48" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14" fill="#FBBF24" letter-spacing="2">MOCKUP · ILLUSTRATIVE SHAPE ONLY · NOT RESULTS</text>
+  <text x="40" y="82" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#E6EDF7">Did anything really change across 20 scans?</text>
+
+  <!-- chart card -->
+  <rect x="40" y="104" width="820" height="360" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+  <g font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="12" fill="#8B9BB8">
+    <text x="64" y="134">swelling volume (FLAIR)</text>
+    <text x="840" y="446" text-anchor="end">scan 1 → scan 20</text>
+  </g>
+  <!-- noise floor band -->
+  <rect x="80" y="250" width="760" height="70" fill="#8B9BB8" opacity="0.10"/>
+  <text x="88" y="342" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="12" fill="#8B9BB8">scanner noise floor: changes inside this band aren't real</text>
+  <!-- uncertainty band -->
+  <path d="M100 262 L140 270 L180 268 L220 276 L260 272 L300 266 L340 274 L380 270 L420 278 L460 272 L500 268 L540 274 L580 270 L620 276 L660 266 L700 272 L740 270 L780 262 L820 274
+           L820 314 L780 304 L740 308 L700 310 L660 304 L620 312 L580 308 L540 312 L500 306 L460 310 L420 316 L380 308 L340 312 L300 304 L260 310 L220 314 L180 306 L140 308 L100 302 Z" fill="#22D3EE" opacity="0.15"/>
+  <!-- trend line, draws in -->
+  <path d="M100 282 L140 289 L180 287 L220 295 L260 291 L300 285 L340 293 L380 289 L420 297 L460 291 L500 287 L540 293 L580 289 L620 294 L660 285 L700 291 L740 289 L780 283 L820 294" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linejoin="round" stroke-dasharray="800" stroke-dashoffset="0">
+    <animate attributeName="stroke-dashoffset" values="800;0" dur="3s" begin="0s" fill="freeze"/>
+  </path>
+  <!-- scan markers -->
+  <g fill="#22D3EE">
+    <circle cx="140" cy="289" r="5"/><circle cx="180" cy="287" r="5"/><circle cx="260" cy="291" r="5"/><circle cx="300" cy="285" r="5"/>
+    <circle cx="340" cy="293" r="5"/><circle cx="380" cy="289" r="5"/><circle cx="420" cy="297" r="5"/><circle cx="460" cy="291" r="5"/>
+    <circle cx="500" cy="287" r="5"/><circle cx="540" cy="293" r="5"/><circle cx="580" cy="289" r="5"/><circle cx="660" cy="285" r="5"/>
+    <circle cx="700" cy="291" r="5"/><circle cx="740" cy="289" r="5"/>
+  </g>
+  <g fill="#0B1020" stroke="#FBBF24" stroke-width="2.5">
+    <circle cx="100" cy="282" r="7"/><circle cx="220" cy="295" r="7"/><circle cx="620" cy="294" r="7"/><circle cx="780" cy="283" r="7"/><circle cx="820" cy="294" r="7"/>
+  </g>
+  <!-- treatment ticks -->
+  <g stroke="#A78BFA" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.7">
+    <line x1="200" y1="150" x2="200" y2="420"/><line x1="480" y1="150" x2="480" y2="420"/><line x1="680" y1="150" x2="680" y2="420"/>
+  </g>
+  <g font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="11" fill="#A78BFA">
+    <text x="206" y="162">treatment starts</text><text x="486" y="162">treatment starts</text><text x="686" y="162">treatment starts</text>
+  </g>
+
+  <!-- controls panel -->
+  <rect x="880" y="104" width="360" height="360" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+  <text x="904" y="140" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#22D3EE" letter-spacing="2">CAN WE BREAK IT?</text>
+  <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15">
+    <circle cx="912" cy="182" r="8" fill="none" stroke="#8B9BB8" stroke-width="2"/><text x="932" y="187" fill="#E6EDF7">Mirror side of the brain</text>
+    <text x="932" y="207" font-size="13" fill="#8B9BB8">should stay flat</text>
+    <circle cx="912" cy="246" r="8" fill="none" stroke="#8B9BB8" stroke-width="2"/><text x="932" y="251" fill="#E6EDF7">Shuffle the scan order</text>
+    <text x="932" y="271" font-size="13" fill="#8B9BB8">fake trends should vanish</text>
+    <circle cx="912" cy="310" r="8" fill="none" stroke="#8B9BB8" stroke-width="2"/><text x="932" y="315" fill="#E6EDF7">Other brightness cut-offs</text>
+    <text x="932" y="335" font-size="13" fill="#8B9BB8">answer should hold</text>
+    <circle cx="912" cy="374" r="8" fill="none" stroke="#8B9BB8" stroke-width="2"/><text x="932" y="379" fill="#E6EDF7">Matches radiologist + viewer</text>
+    <text x="932" y="399" font-size="13" fill="#8B9BB8">checked against 20 reports</text>
+  </g>
+  <g font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="11" fill="#8B9BB8"><circle cx="908" cy="440" r="4" fill="none" stroke="#8B9BB8" stroke-width="1.5"/><text x="918" y="444">not run yet</text><circle cx="1012" cy="440" r="4" fill="#34D399"/><text x="1022" y="444">passed</text><circle cx="1090" cy="440" r="4" fill="#FB7185"/><text x="1100" y="444">failed</text></g>
+
+  <text x="1240" y="500" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="11" fill="#8B9BB8">Research prototype. Not medical advice. · Data: Dan S. / openastrocytoma.com</text>
+</svg>

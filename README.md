@@ -1,100 +1,127 @@
-<div align="center">
+<p align="center">
+  <img src="assets/banner.svg" alt="open-tumor-board: 20 brain scans turned into numbers you can trust, with error bars" width="100%">
+</p>
 
-# 🧠 open-tumor-board
-
-**A reproducible, auditable analysis of one published question from an open grade 4 astrocytoma case**
-
-![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-![App](https://img.shields.io/badge/app-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![Data](https://img.shields.io/badge/patient%20data-never%20committed-success)
-![Status](https://img.shields.io/badge/status-in%20progress-orange)
-
-*Built at Sundai Hack 152 (Harvard, 6 Dec 2026) with Research to the People*
-
-**Data: Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**
-
-</div>
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11-22D3EE?style=flat-square&labelColor=0B1020" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/patient%20data-never%20committed-34D399?style=flat-square&labelColor=0B1020" alt="Patient data never committed">
+  <img src="https://img.shields.io/badge/status-in%20progress-FBBF24?style=flat-square&labelColor=0B1020" alt="Status: in progress">
+  <img src="https://img.shields.io/badge/Sundai%20Hack-152-A78BFA?style=flat-square&labelColor=0B1020" alt="Sundai Hack 152">
+</p>
 
 > [!WARNING]
-> **Research prototype. Not medical advice.** Every finding here is a hypothesis for the care team, shared with the family through the organizers.
+> **Research prototype. Not medical advice.** Findings are questions for the doctors, passed to the family through the organizers. Data: **Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**
 
----
+## The idea in 30 seconds
 
-## The question
+**Dan** has a brain tumor. It was operated on in 2023 and treated since. Every few months he gets a brain scan (MRI), and a radiologist looks at it **by eye** and writes "no change" or "change". He made his data public so people like us could help.
 
-Dan S. has an IDH-mutant (R132H) astrocytoma, CNS WHO grade 4, and has published his data so researchers can look for new targets and treatments. Radiology reads his brain MRIs by eye. We take one of his own published problems:
+**The problem:** his 20 scans came from **different machines with different settings**. Bright spots can look bigger or smaller just because of the machine, not the tumor.
 
-> **MRI over time.** Across 20 aligned brain MRIs (Dec 2023 to Nov 2026), does the volume of FLAIR-bright tissue around the resection cavity, or its tissue density (ADC normalized to contralateral normal-appearing white matter), show a measurable trend once per-scan quality is accounted for?
+**What we build:** a tool that measures every scan the same way, in actual numbers, and then **tells you how big a change has to be before it's real and not machine noise.**
 
-A "no" is still useful. It states how large a change must be before it beats scanner and protocol noise on these machines, which is the threshold his doctors would need for future scans.
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="How it works: 20 scans, line them up, measure, try to break it, answer with error bars" width="100%">
+</p>
 
-Full framing, data used and what a negative result looks like: [`docs/CASE.md`](docs/CASE.md).
+## What we measure
+
+| We measure | In plain English | Color in every chart |
+|---|---|---|
+| **Swelling volume** (FLAIR) | How much bright, "irritated" tissue surrounds the spot where the tumor was removed, in mL | 🔵 cyan |
+| **Tissue density** (ADC) | How tightly packed the cells there are. Tumor cells pack tightly, swelling doesn't | 🟣 violet |
+| **Scan quality** | Was this an older, blurrier, or different machine? Those scans get an amber ring | 🟡 amber |
 
 ## How we keep it honest
 
-| Principle | What it means here |
-|---|---|
-| **One question** | One problem answered properly beats four half-finished ones |
-| **Negative controls** | Each analysis states what should happen if the method works, and reports what actually happened, failures included |
-| **Sensitivity** | The result is rerun under alternative thresholds and normalizations |
-| **Per-scan quality** | 1.5 T vs 3 T and thick-slice scans can mimic change, so quality sits next to every number |
-| **Auditable knowledge state** | Every number traces to a `Claim` with method and provenance in `runs/<name>.ks.json` |
-| **Verified evidence** | PubMed citations are checked with esummary and verbatim snippet matching; failures are dropped and counted |
+We don't just show a chart. We **try to break our own result**:
 
-The structure follows [OpenScientist](https://openscientist.io) (Berkeley Lab / C-BRAIN, *Nature Medicine* 2026): one question, iterations, hypotheses with status, negative controls.
+- **Mirror test:** the healthy side of the brain shouldn't "change". If our tool says it does, the tool is measuring the machine, not the tumor.
+- **Shuffle test:** scramble the scan order. Any "trend" should disappear.
+- **Other settings:** rerun with different brightness cut-offs. The answer should stay the same.
+- **Check against humans:** compare with the radiologists' 20 written reports and the data lab's own numbers.
+
+If a test fails, we say so. A reported failure is worth more than a pretty chart.
+
+## What the final result will look like
+
+<p align="center">
+  <img src="assets/mockup-result.svg" alt="Mockup of the final chart. Illustrative shape only, not results." width="100%">
+</p>
+
+<sub>Mockup with made-up shapes. The real chart comes from the analysis.</sub>
 
 ## Progress
 
-- [x] Repo scaffold, privacy guards, tests
-- [x] Problem chosen and framed ([`docs/CASE.md`](docs/CASE.md))
-- [x] Data shapes recorded without reading values ([`docs/DATA_SHAPES.md`](docs/DATA_SHAPES.md))
-- [ ] Loader + synthetic-fixture tests
-- [ ] Core measurement: FLAIR volume and normalized ADC per scan
-- [ ] Negative controls and sensitivity
-- [ ] Methods, findings, open questions
-- [ ] Evidence pass
-- [ ] Streamlit page
+- [x] Repo, privacy guards, tests
+- [x] Question chosen ([`docs/CASE.md`](docs/CASE.md))
+- [x] Data mapped without peeking at patient values ([`docs/DATA_SHAPES.md`](docs/DATA_SHAPES.md))
+- [x] Scan loader + tests on fake data
+- [ ] Measure swelling volume and density on all 20 scans
+- [ ] Mirror, shuffle and cut-off tests
+- [ ] Write-up: methods, findings, open questions for the doctors
+- [ ] Interactive page for the demo
 
-## Repository layout
+<details>
+<summary><b>📖 Glossary (for non-medical readers)</b></summary>
 
-```
-otb/                     core library
-├── schema.py            KnowledgeState, Claim, Hypothesis, NegativeControl, OpenQuestion
-├── tables.py            header/shape inspection without values, result writer with credit line
-└── evidence/pubmed.py   PubMed search, PMID verification, verbatim snippet check, design grading
-analyses/<name>/run.py   one script per problem → results/ + runs/<name>.ks.json
-app/streamlit_app.py     reads results/ only
-docs/                    CASE, METHODS, FINDINGS, OPEN_QUESTIONS, DATA_TERMS, DATA_SHAPES
-tests/                   privacy, evidence, and per-analysis tests on synthetic fixtures
-scripts/                 pre-commit guard that blocks patient data
-```
+| Word | Meaning |
+|---|---|
+| **Astrocytoma** | A type of brain tumor. Dan's is "IDH-mutant, grade 4" |
+| **MRI** | A brain scan made with magnets, no radiation |
+| **FLAIR** | An MRI setting where swelling and tumor show up bright |
+| **ADC** | An MRI map of how freely water moves. Low = tightly packed cells |
+| **Resection cavity** | The hole left where the tumor was surgically removed |
+| **1.5 T vs 3 T** | Magnet strength. Different machines make the same brain look slightly different |
+| **Negative control** | A test where we *know* the answer should be "nothing", to catch a broken tool |
+| **Sensitivity check** | Rerunning with different settings to see if the answer holds |
 
-## Reproduce
+</details>
+
+<details>
+<summary><b>🛠 Run it yourself</b></summary>
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-analyses.txt
 cp scripts/check_no_private.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-# place the files listed in docs/CASE.md into data/private/ (not in this repo)
+# put the files listed in docs/CASE.md into data/private/ (not in this repo)
 python analyses/02_mri_trend/run.py
 pytest -q
-streamlit run app/streamlit_app.py
 ```
 
-The case data is published by the patient at [openastrocytoma.com](https://openastrocytoma.com). It is **not** in this repository.
+The data is published by the patient at [openastrocytoma.com](https://openastrocytoma.com). It is **not** in this repo.
 
-## Data terms
+</details>
 
-- Raw reads and MRI files, NIfTI included, are **never** reposted. `.gitignore` and a pre-commit hook block them.
-- Only derived, aggregate results (curves, group means, figures) live in `results/`.
-- Nothing patient-level is sent to any API. Only public strings (gene, drug and disease names) are.
-- Findings go to the family through the organizers. The care team is never contacted directly.
+<details>
+<summary><b>🗂 What's in this repo</b></summary>
 
-Full terms and how this repo complies: [`docs/DATA_TERMS.md`](docs/DATA_TERMS.md).
+```
+otb/            core code: data loaders, result format, evidence checker
+analyses/       one folder per question (ours: 02_mri_trend)
+tests/          tests that run on fake data only
+docs/           the case, methods, findings, open questions, style guide
+assets/         banner, diagrams, mockups (illustrations, no patient data)
+scripts/        guard that blocks patient files from ever being committed
+```
 
-## Credit
+</details>
 
-Data: **Dan S. / [openastrocytoma.com](https://openastrocytoma.com)**. Data generated by UCSF, CeGaT/CeCurio, BostonGene, BillionToOne, Guardant, Personalis, Ambry Genetics, Quest, LabCorp and Valius Sciences. Interpretations in the original reports belong to those labs.
+<details>
+<summary><b>🔒 Data rules we follow</b></summary>
 
-Built by [Daniel Ibraev](https://github.com/DanielIbraev) at Sundai Hack 152.
+- MRI files and genetic data are **never** uploaded. A pre-commit check blocks them.
+- Only summary numbers and charts are shared, never scan images.
+- Nothing about the patient is sent to any AI or web service.
+- Results go to the family through the organizers. We never contact his doctors.
+
+Details: [`docs/DATA_TERMS.md`](docs/DATA_TERMS.md)
+
+</details>
+
+---
+
+<p align="center">
+  <sub>Data: <b>Dan S. / <a href="https://openastrocytoma.com">openastrocytoma.com</a></b> · Built by <a href="https://github.com/DanielIbraev">Daniel Ibraev</a> at Sundai Hack 152 with Research to the People · Structure inspired by <a href="https://openscientist.io">OpenScientist</a></sub>
+</p>

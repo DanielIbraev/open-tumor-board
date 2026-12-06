@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 330" width="1280" height="330" role="img" aria-label="How it works in five steps: 20 scans, line them up, measure, try to break it, answer with error bars.">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1E2A47" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#22D3EE"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="330" fill="#0B1020"/>
+  <rect width="1280" height="330" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="40" y="44" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#22D3EE" letter-spacing="3">HOW IT WORKS</text>
+
+  <!-- connectors with flowing dashes -->
+  <g stroke="#22D3EE" stroke-width="2" fill="none" stroke-dasharray="6 6" marker-end="url(#arrow)">
+    <path d="M262 170 H 290"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+    <path d="M502 170 H 530"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+    <path d="M742 170 H 770"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+    <path d="M982 170 H 1010"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+  </g>
+
+  <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <!-- 1 -->
+    <rect x="40" y="70" width="222" height="200" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+    <text x="60" y="100" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#8B9BB8">01</text>
+    <g fill="none" stroke="#22D3EE" stroke-width="1.5">
+      <rect x="60" y="114" width="44" height="52" rx="6" opacity="0.4"/>
+      <rect x="70" y="120" width="44" height="52" rx="6" opacity="0.7"/>
+      <rect x="80" y="126" width="44" height="52" rx="6"/>
+    </g>
+    <text x="60" y="210" font-size="20" font-weight="700" fill="#E6EDF7">20 scans</text>
+    <text x="60" y="236" font-size="14" fill="#8B9BB8">3 years, 3 kinds of</text>
+    <text x="60" y="254" font-size="14" fill="#8B9BB8">image per visit</text>
+
+    <!-- 2 -->
+    <rect x="280" y="70" width="222" height="200" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+    <text x="300" y="100" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#8B9BB8">02</text>
+    <g fill="none" stroke="#22D3EE" stroke-width="1.5">
+      <rect x="300" y="120" width="56" height="56" rx="6"/>
+      <path d="M300 148 H356 M328 120 V176" opacity="0.6"/>
+      <circle cx="328" cy="148" r="10"><animate attributeName="r" values="8;14;8" dur="2.4s" repeatCount="indefinite"/></circle>
+    </g>
+    <text x="300" y="210" font-size="20" font-weight="700" fill="#E6EDF7">Line them up</text>
+    <text x="300" y="236" font-size="14" fill="#8B9BB8">Every scan on one 1 mm</text>
+    <text x="300" y="254" font-size="14" fill="#8B9BB8">grid (done by data lab)</text>
+
+    <!-- 3 -->
+    <rect x="520" y="70" width="222" height="200" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+    <text x="540" y="100" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#8B9BB8">03</text>
+    <rect x="540" y="150" width="14" height="26" rx="3" fill="#22D3EE"><animate attributeName="height" values="26;34;26" dur="2s" repeatCount="indefinite"/><animate attributeName="y" values="150;142;150" dur="2s" repeatCount="indefinite"/></rect>
+    <rect x="560" y="134" width="14" height="42" rx="3" fill="#A78BFA"/>
+    <text x="586" y="150" font-size="13" fill="#22D3EE">swelling volume</text>
+    <text x="586" y="170" font-size="13" fill="#A78BFA">tissue density</text>
+    <text x="540" y="210" font-size="20" font-weight="700" fill="#E6EDF7">Measure</text>
+    <text x="540" y="236" font-size="14" fill="#8B9BB8">Same rules on every</text>
+    <text x="540" y="254" font-size="14" fill="#8B9BB8">scan, in mL and units</text>
+
+    <!-- 4 -->
+    <rect x="760" y="70" width="222" height="200" rx="12" fill="#121A2F" stroke="#1E2A47"/>
+    <text x="780" y="100" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#8B9BB8">04</text>
+    <g font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13">
+      <circle cx="788" cy="128" r="7" fill="#34D399"/><text x="802" y="133" fill="#E6EDF7">mirror side flat?</text>
+      <circle cx="788" cy="152" r="7" fill="#34D399" opacity="0.4"><animate attributeName="opacity" values="0.4;1;0.4" dur="2.4s" repeatCount="indefinite"/></circle><text x="802" y="157" fill="#E6EDF7">shuffle dates</text>
+      <circle cx="788" cy="176" r="7" fill="none" stroke="#FB7185" stroke-width="2"/><text x="802" y="181" fill="#E6EDF7">other cut-offs</text>
+    </g>
+    <text x="780" y="210" font-size="20" font-weight="700" fill="#E6EDF7">Try to break it</text>
+    <text x="780" y="236" font-size="14" fill="#8B9BB8">Controls + different</text>
+    <text x="780" y="254" font-size="14" fill="#8B9BB8">thresholds</text>
+
+    <!-- 5 -->
+    <rect x="1000" y="70" width="240" height="200" rx="12" fill="#121A2F" stroke="#22D3EE" stroke-opacity="0.6"/>
+    <text x="1020" y="100" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#8B9BB8">05</text>
+    <path d="M1020 168 L1050 156 L1080 162 L1110 150 L1140 158 L1170 152 L1200 155" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-dasharray="220" stroke-dashoffset="0">
+      <animate attributeName="stroke-dashoffset" values="220;0" dur="2.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M1020 158 L1050 146 L1080 152 L1110 140 L1140 148 L1170 142 L1200 145 L1200 165 L1170 162 L1140 168 L1110 160 L1080 172 L1050 166 L1020 178 Z" fill="#22D3EE" opacity="0.12"/>
+    <text x="1020" y="210" font-size="20" font-weight="700" fill="#E6EDF7">Answer</text>
+    <text x="1020" y="236" font-size="14" fill="#8B9BB8">Trend with error bars +</text>
+    <text x="1020" y="254" font-size="14" fill="#8B9BB8">how big a change is real</text>
+  </g>
+
+  <text x="1240" y="306" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="11" fill="#8B9BB8">Research prototype. Not medical advice. · Data: Dan S. / openastrocytoma.com</text>
+</svg>
