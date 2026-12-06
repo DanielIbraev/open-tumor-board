@@ -487,12 +487,12 @@ def smil(attr: str, values: list, key_times: list[float], dur: float, begin: flo
 def how_it_works() -> str:
     W, H = 1280, 420
     body = [paper(W, H, seed=11)]
-    body.append(text(40, 62, "PLATE II · HOW IT WORKS", 14, INK_SOFT, extra=f' letter-spacing="3.5" class="r"{at(0.1)}'))
+    body.append(text(40, 62, "HOW IT WORKS", 14, INK_SOFT, extra=f' letter-spacing="3.5" class="r"{at(0.1)}'))
     xs = [40, 286, 532, 778, 1024]
     cw = 216
     caps = [("Fig. 2. Twenty scans", ["Three years of MRIs,", "three image types each."]),
             ("Fig. 3. One grid", ["Every scan lined up", "voxel for voxel (data lab)."]),
-            ("Fig. 4. Measure", ["Same rule on every scan:", "swelling, and how dense."]),
+            ("Fig. 4. Measure", ["Same rule on every scan:", "bright tissue, water flow."]),
             ("Fig. 5. Try to break it", ["The healthy side should", "read zero and stay flat."]),
             ("Fig. 6. The answer", ["A trend, and the smallest", "change worth believing."])]
     for i, x in enumerate(xs):
@@ -550,8 +550,8 @@ def how_it_works() -> str:
                     f'<path d="M{p}L{foot[0]} {foot[1]}" stroke="{PAPER}" stroke-width="1"/></g>')
     body.append(f'<circle cx="{piv[0]}" cy="{piv[1]}" r="7" fill="{PAPER}" stroke="{INK}" stroke-width="1.6"/><circle cx="{piv[0]}" cy="{piv[1]}" r="2" fill="{INK}"/>'
                 f'<path d="M{piv[0]} {piv[1] - 7}v-12" stroke="{INK}" stroke-width="2"/>')
-    body.append(text(cx + 14, cy - 40, "swelling", 12, OXBLOOD, italic=True, extra=f' class="r"{at(1.2)}')
-                + text(cx + 14, cy - 24, "density", 12, INDIGO, italic=True, extra=f' class="r"{at(1.6)}'))
+    body.append(text(cx + 14, cy - 40, "bright tissue", 12, OXBLOOD, italic=True, extra=f' class="r"{at(1.2)}')
+                + text(cx + 14, cy - 24, "water flow", 12, INDIGO, italic=True, extra=f' class="r"{at(1.6)}'))
 
     # Fig 5: a balance, this side against the mirror side. A weight tips it, then it
     # rocks and settles like a real beam: each swing smaller than the last.
@@ -609,7 +609,7 @@ def how_it_works() -> str:
                     f'{smil("opacity", [0, 0, 1, 1, 0, 0], [0, s, s + 0.03, e - 0.03, e, 1], relay, 2.4)}</circle></g>')
     body.append(footer(W, H))
     return svg(W, H, "\n".join(body),
-               "Plate II, how it works, in five engraved figures: twenty scans, one grid, measure with dividers, "
+               "How it works, in five engraved figures: twenty scans, one grid, measure with dividers, "
                "a balance comparing this side with the mirror side, and a small chart with an error band.")
 
 

@@ -58,7 +58,7 @@ python assets/src/make_art.py     # rewrites assets/*.svg
 | File | What it is |
 |---|---|
 | `assets/banner.svg` | Plate I: the engraved brain, the scan plane and the twenty scans |
-| `assets/how-it-works.svg` | Plate II: the method in five small figures |
+| `assets/how-it-works.svg` | How it works: the method in five small figures (Plate VIII on the page) |
 | `assets/result.svg` | Plate III: the result, drawn from `results/mri_trend_scans.csv` |
 
 The brain's folds are grown by code. Each fold is a line that turns smoothly and stops when it gets too close to another, which fills the surface with the maze of ridges real cortex has. Change `seed` in `brain()` for a different but equally plausible brain.
