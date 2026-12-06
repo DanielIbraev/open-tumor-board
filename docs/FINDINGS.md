@@ -6,7 +6,7 @@ Each claim below has its number, its uncertainty and its limits, and points at a
 
 ## Headline
 
-Within 40 mm of the cavity, bright FLAIR tissue has crept up by about 1.8 mL a year since mid-2024 (95% interval 0.4 to 3.5), too slowly to show between any two scans, while ADC in the same area hasn't changed. The healthy side drifts up too, at about a ninth of that rate, so part of the rise may come from the scans themselves.
+Within 40 mm of the cavity, bright FLAIR tissue has crept up by about 1.8 mL a year since mid-2024 (95% interval 0.4 to 3.5), too slowly to show between any two scans, while ADC in the same area hasn't changed. The healthy side drifts up too, at about a ninth of that rate, so part of the rise may come from the scans themselves. The papers add another possibility: radiation probably ended around when the trend starts, and FLAIR is known to swing for about 18 months after radiation.
 
 ## The cavity (c1)
 
@@ -46,6 +46,20 @@ The data lab's own whole-brain volumes rank the scans loosely like ours (Spearma
 - The first cavity mask counted the ventricles and came out at 146 mL. Comparing each side of the brain with its mirror fixed it (47.1 mL).
 - The first cut-off, 1.4, called 28 mL of normal grey matter "bright" on the healthy side. We moved to 1.8, chosen with the mirror control, before looking at any trend.
 - The healthy-side trend control failed. Its rise is tiny (0.2 mL a year) but steady, shuffle p = 0.001. It isn't the scans getting brighter overall, since the healthy side's median is flat. It sits in the brightest few voxels on that side, and we can't tell what they are. It's a question for the data lab now.
+
+## What the papers say (h2, h3)
+
+We checked 12 quotes from 9 papers against PubMed, and all 12 passed. The full list with our reading of each is `results/mri_trend_evidence.csv`, and the method is in `docs/METHODS.md`, "Literature check".
+
+Can treatment change explain a slow rise (h2)? Possibly, and the papers changed how we read our own window. We leave it inconclusive.
+
+The case summary says chemoradiation came first and ten cycles of temozolomide followed, ending in May 2025. So radiation probably ended around mid-2024, close to where our trend starts (six months after surgery). We don't have the exact date. A series of 16 low-grade gliomas found that FLAIR volume swings for the first 18 months or so after radiation and then levels off or shrinks (PMID 40814426). RANO 2.0 measures change from the scan after radiation, not after surgery, and treats the first 12 weeks after radiation as the main window for false progression (PMID 37774317). If radiation did end around mid-2024, most of our trend falls inside that 18-month period. Starting the trend later, at 240 days, keeps the slope (+1.7 mL a year) but leaves only 10 scans and an interval that includes zero, so our data alone can't tell the two readings apart.
+
+Radiation damage to white matter shows up bright on FLAIR and can keep growing for three years (PMID 39126664). In that series, photon radiation also kept changing the untreated half of the brain, which could explain our failed healthy-side control without anything wrong with the scans. We don't know whether Dan had photon or proton radiation. A 2026 review warns that no single time rule fits every treatment, and Dan's course included immunotherapy (PMID 42762381). A 2026 case report describes an IDH-mutant astrocytoma on an IDH inhibitor that looked like progression on MRI and was not on re-resection (PMID 42535136).
+
+Is following the whole series the better method (h3)? Yes, so we mark it supported. In the phase I trial of ivosidenib, volume gave steadier growth rates and better reader agreement than 2D measurement (PMID 34751786). The RANO 2.0 review recommends volume for lower-grade tumors (PMID 39011735), though RANO 2.0 itself keeps 2D as the main measure (PMID 37774317). A 2026 review says to judge a grade 2 IDH-mutant glioma by its trajectory instead of a single scan (PMID 42430039). One caution: FLAIR volumes differed significantly between AI tools on the same scans (PMID 41841145), which fits the gap between our numbers and the viewer's.
+
+We found nothing on how ADC behaves near a treated cavity over years, nothing on FLAIR drift across years of changing 3 T protocols, and almost nothing on grade 4 IDH-mutant astrocytoma in particular.
 
 ## What this does not say
 

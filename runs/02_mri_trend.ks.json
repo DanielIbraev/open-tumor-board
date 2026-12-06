@@ -395,6 +395,129 @@
       ],
       "evidence": [],
       "test_that_would_decide": "A radiologist's read of whether a slow rise of a couple of mL a year in bright FLAIR, with flat ADC, fits expected treatment change; and the next scans on the same 3 T protocol."
+    },
+    {
+      "id": "h2",
+      "statement": "A slow rise in bright FLAIR near a treated cavity, with flat ADC, can come from treatment-related change rather than tumor growth.",
+      "status": "inconclusive",
+      "based_on_claims": [
+        "c2",
+        "c3",
+        "c4",
+        "c8"
+      ],
+      "evidence": [
+        {
+          "reference": "PMID:39126664",
+          "title": "Unique brain injury patterns after proton vs photon radiotherapy for WHO grade 2-3 gliomas.",
+          "supports": "SUPPORT",
+          "design": "OTHER",
+          "snippet": "CNS radiotoxicity is common and progressive in glioma patients.",
+          "verified": true
+        },
+        {
+          "reference": "PMID:39126664",
+          "title": "Unique brain injury patterns after proton vs photon radiotherapy for WHO grade 2-3 gliomas.",
+          "supports": "SUPPORT",
+          "design": "OTHER",
+          "snippet": "XRT was associated with persistent RIL increases in the contralesional hemisphere",
+          "verified": true
+        },
+        {
+          "reference": "PMID:40814426",
+          "title": "A volumetric analysis of timing and duration of T2/FLAIR changes on MRI following radiation therapy in patients with low-grade IDH-mutant glioma.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "FLAIR hyperintensity changes on MRI are highly variable in the first 1.5 years post-RT in low-grade glioma, but after 1.5 years, FLAIR volumes stabilize and decrease",
+          "verified": true
+        },
+        {
+          "reference": "PMID:37774317",
+          "title": "RANO 2.0: Update to the Response Assessment in Neuro-Oncology Criteria for High- and Low-Grade Gliomas in Adults.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "Since the incidence of pseudoprogression is high in the 12 weeks after radiotherapy",
+          "verified": true
+        },
+        {
+          "reference": "PMID:37774317",
+          "title": "RANO 2.0: Update to the Response Assessment in Neuro-Oncology Criteria for High- and Low-Grade Gliomas in Adults.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "the postradiotherapy magnetic resonance imaging (MRI), rather than the postsurgical MRI, will be used as the baseline for comparison with subsequent scans",
+          "verified": true
+        },
+        {
+          "reference": "PMID:42762381",
+          "title": "Post-therapy imaging of adult brain tumours: patterns, pitfalls, and practical framework.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "Pseudoprogression is context-dependent-its definition, timing, and morphology differ across chemoradiotherapy, IDH-mutant glioma, stereotactic radiosurgery, and immunotherapy, so no single rule fits all settings.",
+          "verified": true
+        },
+        {
+          "reference": "PMID:42535136",
+          "title": "Radiographic Enhancing Progression Without Molecular or Histologic Progression in IDH-Mutant Grade 2 Astrocytoma Treated With an IDH Inhibitor: A Case Report.",
+          "supports": "SUPPORT",
+          "design": "OTHER",
+          "snippet": "identifies the potential limitations of the response assessment criteria to differentiate treatment effect from true tumor progression",
+          "verified": true
+        }
+      ],
+      "test_that_would_decide": "Whether the rise levels off on the next scans, and a radiologist's read with perfusion or spectroscopy if they think it needed."
+    },
+    {
+      "id": "h3",
+      "statement": "Following volume across the whole series catches slow change in a non-enhancing IDH-mutant glioma better than comparing two scans at a time.",
+      "status": "supported",
+      "based_on_claims": [
+        "c2",
+        "c3",
+        "c6"
+      ],
+      "evidence": [
+        {
+          "reference": "PMID:34751786",
+          "title": "Volumetric measurements are preferred in the evaluation of mutant IDH inhibition in non-enhancing diffuse gliomas: Evidence from a phase I trial of ivosidenib.",
+          "supports": "SUPPORT",
+          "design": "PHASE_1_2",
+          "snippet": "3D volumetric measurements are better for determining response assessment in LGGs due to more stable measures of tumor growth rates",
+          "verified": true
+        },
+        {
+          "reference": "PMID:39011735",
+          "title": "RANO 2.0 criteria: concepts applicable to the neuroradiologist's clinical practice.",
+          "supports": "SUPPORT",
+          "design": "REVIEW",
+          "snippet": "Volumetric assessments should be considered, when available, especially for low-grade gliomas",
+          "verified": true
+        },
+        {
+          "reference": "PMID:37774317",
+          "title": "RANO 2.0: Update to the Response Assessment in Neuro-Oncology Criteria for High- and Low-Grade Gliomas in Adults.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "The primary measurement remains the maximum cross-sectional area of tumor (two-dimensional) but volumetric measurements are an option.",
+          "verified": true
+        },
+        {
+          "reference": "PMID:42430039",
+          "title": "Current Treatment Options for Adult Grade 2 IDH-mutant Diffuse Gliomas in the Vorasidenib Era: Patient Selection, Sequencing, and Practical Management.",
+          "supports": "SUPPORT",
+          "design": "REVIEW",
+          "snippet": "treatment failure should be judged by trajectory rather than a single scan.",
+          "verified": true
+        },
+        {
+          "reference": "PMID:41841145",
+          "title": "Artificial intelligence-based volumetric measurements for longitudinal clinical assessment of treatment response in high-grade gliomas: Validation across institutional and public datasets.",
+          "supports": "PARTIAL",
+          "design": "OTHER",
+          "snippet": "T2-FLAIR-derived volumes varied significantly between AI platforms (P < .001), with discordances largely due to over-segmentation beyond the tumor region.",
+          "verified": true
+        }
+      ],
+      "test_that_would_decide": "Already the direction of RANO 2.0 and the ivosidenib trial; FLAIR volumes still depend on the tool that draws them."
     }
   ],
   "negative_controls": [
@@ -517,6 +640,139 @@
           "step": "write",
           "at": "2026-12-06T18:07:45+00:00",
           "detail": "results/mri_trend_sensitivity.csv, results/mri_trend_sensitivity.png",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "name": "literature check",
+      "summary": "9 PubMed searches returned 53 records. 12 quotes from 9 papers were checked; 12 passed (9 papers) and 0 were dropped. Gaps: No paper on the ADC trend in the non-enhancing region after treatment of IDH-mutant astrocytoma, so flat ADC has no published benchmark here. No paper on how much FLAIR volume drifts when the same patient is scanned over years on changing 3 T protocols; the repeatability and normalization searches came back off topic. Most of the papers are on grade 2-3 tumors. Dan's is grade 4, and his course included immunotherapy and Optune, which these series did not study. The radiation end date is not in the case summary, so we can't place our trend window exactly against the post-radiation periods these papers describe.",
+      "provenance": [
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:38+00:00",
+          "detail": "radiation change in white matter: (radiation-induced OR radiotherapy) AND (white matter OR leukoencephalopathy) AND FLAIR AND glioma AND longitudinal -> 2 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:39+00:00",
+          "detail": "non-enhancing growth, IDH-mutant: (IDH-mutant OR IDH mutant) AND glioma AND (volumetric OR volume) AND (T2 OR FLAIR) AND (growth OR progression) AND non-enhancing -> 7 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:40+00:00",
+          "detail": "ADC, treatment effect vs progression: apparent diffusion coefficient AND glioma AND (treatment-related changes OR radiation necrosis OR pseudoprogression) AND (progression) AND (diagnostic OR differentiation) -> 8 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:41+00:00",
+          "detail": "FLAIR volume repeatability: (repeatability OR reproducibility OR test-retest) AND (FLAIR OR T2) AND (hyperintensity OR lesion) AND volume AND (scanner OR multicenter) -> 8 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:42+00:00",
+          "detail": "RANO 2.0: RANO 2.0[ti] AND Wen PY[au] -> 3 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:42+00:00",
+          "detail": "pseudoprogression, IDH-mutant: pseudoprogression AND (IDH-mutant OR IDH mutation) AND (glioma OR astrocytoma) -> 8 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:43+00:00",
+          "detail": "FLAIR segmentation variability: (interobserver OR inter-rater OR variability) AND glioma AND (FLAIR OR T2) AND volume AND segmentation -> 8 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:44+00:00",
+          "detail": "intensity normalization across scanners: intensity normalization AND (multi-site OR multicenter OR scanner) AND brain MRI AND (FLAIR OR T2-weighted) -> 8 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esearch",
+          "at": "2026-12-06T18:18:44+00:00",
+          "detail": "ADC in lower-grade glioma: (apparent diffusion coefficient OR ADC) AND (lower-grade OR low-grade) AND (IDH) AND glioma AND (progression OR transformation) -> 4 PMIDs",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:45+00:00",
+          "detail": "PMID:39126664 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:47+00:00",
+          "detail": "PMID:39126664 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:49+00:00",
+          "detail": "PMID:40814426 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:50+00:00",
+          "detail": "PMID:37774317 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:52+00:00",
+          "detail": "PMID:37774317 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:53+00:00",
+          "detail": "PMID:42762381 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:54+00:00",
+          "detail": "PMID:42535136 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:55+00:00",
+          "detail": "PMID:34751786 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:56+00:00",
+          "detail": "PMID:39011735 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:57+00:00",
+          "detail": "PMID:37774317 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:18:59+00:00",
+          "detail": "PMID:42430039 snippet found",
+          "status": "ok"
+        },
+        {
+          "step": "esummary+efetch",
+          "at": "2026-12-06T18:19:00+00:00",
+          "detail": "PMID:41841145 snippet found",
           "status": "ok"
         }
       ]

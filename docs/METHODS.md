@@ -129,6 +129,18 @@ Each row changes one thing from the main analysis (cut-off 1.8, 40 mm region, tr
 
 The slope barely moves, between +1.4 and +2.1 in every row. What changes is the width of the interval. At the loose 1.6 cut-off ordinary grey matter starts to count as bright (the mirror region reads a median of 2.1 mL there, up to 6.8 mL), the smallest real change nearly triples to 11 mL, and the interval spans zero. Starting at 240 days leaves 10 scans, and the interval just touches zero. No single scan carries the result.
 
+## Literature check (`analyses/02_mri_trend/evidence.py`)
+
+Our result rests on two ideas, and we checked both against published work. h2: a slow rise in bright FLAIR near a treated cavity, with flat ADC, can come from treatment change instead of tumor. h3: following volume across the whole series catches slow change better than comparing two scans at a time. h1, that the region is stable, is about Dan's scans only, so it gets no papers.
+
+We ran 9 PubMed searches on public terms only (disease, imaging and drug names). They returned 53 records. We read the abstracts that were on topic and picked one or two sentences from each that bear on h2 or h3. Each quote then went through `otb/evidence/pubmed.py`. esummary confirms the PMID exists, efetch pulls the abstract, and the quote has to appear in it word for word, ignoring case and spacing. A quote that fails is dropped and counted. All 12 quotes from 9 papers passed. To make sure the check can fail, we gave it an altered quote and a made-up PMID, and it rejected both. `tests/test_mri_evidence.py` tests the dropping logic offline.
+
+The label on each quote (SUPPORT, PARTIAL or REFUTE) is our own reading of the abstract. Each one sits next to the quote and a one-line reason in `results/mri_trend_evidence.csv`, so a reviewer can disagree with any line. The study design comes from PubMed's own publication types. PubMed tags the case report and the retrospective series only as "Journal Article", so they show as OTHER.
+
+Some questions found nothing we could use, and we report them as gaps. No paper follows ADC in the non-enhancing region after treatment of IDH-mutant astrocytoma. No paper measures how FLAIR volume drifts when one patient is scanned for years on changing 3 T protocols. Most of the papers we did find are on grade 2 and 3 tumors, while Dan's is grade 4 and his treatment included immunotherapy and Optune. And the case summary doesn't give the date radiation ended, so we can't line our trend window up exactly with the post-radiation periods these papers describe.
+
+PubMed changes over time, so a search run later can return different records. The quotes are fixed in the script, and every rerun checks each one again.
+
 ## What this cannot answer
 
 - What the bright tissue is. FLAIR is bright in swelling, scarring, radiation change and tumor alike. We measure how much, not what.
@@ -143,7 +155,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-analyses.txt
 # place the files listed above in data/private/ (not included in this repo)
 python analyses/02_mri_trend/run.py
+python analyses/02_mri_trend/evidence.py   # needs internet; run after run.py
 pytest -q
 ```
 
-Outputs land in `results/` (`mri_trend_scans.csv`, `mri_trend_summary.csv`, `mri_trend.png`) and `runs/02_mri_trend.ks.json`. The run takes under a minute on a laptop.
+Outputs land in `results/` (`mri_trend_scans.csv`, `mri_trend_summary.csv`, `mri_trend.png`, `mri_trend_evidence.csv`) and `runs/02_mri_trend.ks.json`. `run.py` rewrites the knowledge state from scratch, so rerun `evidence.py` after it. The run takes under a minute on a laptop.

@@ -25,6 +25,10 @@ Water movement in the same area (ADC, which tends to drop where cells pack tight
 
 This doesn't say the tumor is growing. Bright FLAIR near a treated cavity can be swelling, scar, radiation damage or tumor, and this method can't tell which. It's a measured question for the radiologists, and the full wording is in [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).
 
+## What the papers say
+
+We checked 12 quotes from 9 PubMed papers, each one confirmed word for word against its abstract ([`results/mri_trend_evidence.csv`](results/mri_trend_evidence.csv)). Two of them changed how we read our own result. In a series of low-grade gliomas, FLAIR swung for about 18 months after radiation before it settled (PMID 40814426), and RANO 2.0 measures change from the scan after radiation, not after surgery (PMID 37774317). Dan's radiation probably ended around mid-2024, close to where our trend starts, so part of the rise may be the brain still settling after radiation. Another paper found that photon radiation kept changing the untreated side of the brain for three years (PMID 39126664), which could explain our failed healthy-side check. The papers also back the method itself: following volume across the whole series, not comparing one scan with the last (PMID 34751786, 42430039). Both points went onto the list of questions for the care team.
+
 ## How it works
 
 <p align="center">
@@ -62,7 +66,7 @@ The method caught two of our own mistakes on the way. The first version found a 
 - [x] Full run on all 20 scans: table, figure, trend, controls ([`results/`](results/), [`runs/02_mri_trend.ks.json`](runs/02_mri_trend.ks.json))
 - [x] Methods, findings and open questions written up
 - [x] Shuffle test, drift check and the sensitivity figure
-- [ ] Literature check on each open question
+- [x] Literature check: 12 quotes from 9 papers, all verified ([`docs/METHODS.md`](docs/METHODS.md#literature-check-analyses02_mri_trendevidencepy))
 - [ ] A page to click through at the demo
 
 <details>
@@ -90,6 +94,7 @@ cp scripts/check_no_private.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-
 # put the MRI bundle listed in docs/CASE.md into data/private/ (it is not in this repo)
 pytest -q
 python analyses/02_mri_trend/run.py      # under a minute; writes results/ and runs/
+python analyses/02_mri_trend/evidence.py # needs internet; rechecks every citation
 python assets/src/make_art.py            # redraws the three plates
 ```
 
@@ -102,9 +107,11 @@ The data is published by Dan at [openastrocytoma.com](https://openastrocytoma.co
 
 ```
 analyses/02_mri_trend/run.py   the whole analysis, one command
+analyses/02_mri_trend/evidence.py  the literature check, every quote verified on PubMed
 otb/mri.py                     finds and loads the scans, flags the rough ones
 otb/mri_measure.py             cavity, swelling, density, mirror side
 otb/mri_trend.py               trend, smallest real change, verdict
+otb/evidence/pubmed.py         PubMed search and the word-for-word quote check
 results/                       the derived table, trend summary and figure
 runs/02_mri_trend.ks.json      every claim with its numbers, controls, open questions
 tests/                         fake data and fake brains only
