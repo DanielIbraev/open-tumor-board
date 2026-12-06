@@ -14,7 +14,6 @@ import hmac
 import importlib
 import os
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -78,6 +77,41 @@ h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; marg
 .mark {{ display: inline-flex; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: {PARCHMENT};
          align-items: center; justify-content: center; font-size: .95rem; margin-right: .5rem; vertical-align: middle; }}
 abbr {{ text-decoration: underline dotted {INK_SOFT}; cursor: help; }}
+.g4 {{ grid-template-columns: repeat(4, 1fr); }}
+@media (max-width: 900px) {{ .g4 {{ grid-template-columns: repeat(2, 1fr); }} }}
+.card .fig {{ display: block; margin: .3rem 0 .5rem; }}
+h4.sub {{ margin: 1.4rem 0 .2rem; font-size: 1.2rem; }}
+.k a {{ color: {INK_SOFT}; }}
+/* check marks */
+.m {{ display: inline-flex; width: 1.35rem; height: 1.35rem; border-radius: 50%; color: {PARCHMENT};
+      align-items: center; justify-content: center; font-size: .85rem; flex: 0 0 auto; }}
+.m.none {{ color: {RULE}; }}
+.ledger {{ display: flex; gap: .6rem; align-items: flex-start; border-bottom: 1px solid {RULE}; padding: .45rem .2rem; }}
+.ledger .k {{ font-style: italic; color: {INK_SOFT}; }}
+.tight {{ gap: 0 1.6rem; }}
+/* evidence grid */
+.evwrap {{ overflow-x: auto; margin: .6rem 0 1rem; }}
+table.ev {{ border-collapse: collapse; width: 100%; max-width: 860px; font-size: 1rem; }}
+table.ev th {{ font-weight: normal; font-variant: small-caps; letter-spacing: .06em; font-size: .95rem;
+               padding: .3rem .4rem; border-bottom: 1.5px solid {INK}; text-align: center; line-height: 1.2; }}
+table.ev td {{ padding: .42rem .4rem; border-bottom: 1px solid {RULE}; text-align: center; vertical-align: middle; }}
+table.ev td:first-child {{ text-align: left; width: 52%; }}
+table.ev tbody tr {{ transition: background .3s; }}
+table.ev tbody tr:hover {{ background: {FOXING}; }}
+table.ev tfoot td {{ font-style: italic; color: {INK_SOFT}; font-size: .88rem; border-bottom: none; padding-top: .6rem; vertical-align: top; }}
+table.ev .short {{ display: none; }}
+@media (max-width: 640px) {{ table.ev {{ font-size: .88rem; }} table.ev td:first-child {{ width: 58%; }}
+  table.ev th {{ font-size: .78rem; letter-spacing: 0; padding: .3rem .1rem; }} table.ev td {{ padding: .4rem .15rem; }}
+  table.ev .full {{ display: none; }} table.ev .short {{ display: inline; }} table.ev tfoot td {{ font-size: .75rem; }} }}
+/* timeline */
+.tl {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; position: relative; margin: .8rem 0 .6rem; }}
+.tl::before {{ content: ""; position: absolute; left: 1rem; right: 1rem; top: 1rem; border-top: 1.5px dashed {RULE}; }}
+.tl .st {{ position: relative; }}
+.tl .dot {{ width: 2rem; height: 2rem; border-radius: 50%; background: {OXBLOOD}; color: {PARCHMENT};
+            display: flex; align-items: center; justify-content: center; font-size: 1rem; margin-bottom: .35rem; }}
+.tl .when {{ font-variant: small-caps; letter-spacing: .1em; color: {INK_SOFT}; font-size: .85rem; }}
+.tl p {{ font-size: .95rem !important; margin: .2rem 0 0; line-height: 1.4 !important; }}
+@media (max-width: 700px) {{ .tl {{ grid-template-columns: repeat(2, 1fr); }} .tl::before {{ display: none; }} }}
 .foot {{ color: {INK_SOFT}; font-style: italic; font-size: .9rem; border-top: 1px solid {RULE};
          padding-top: .7rem; margin-top: 2.8rem; text-align: center; }}
 /* cards rise in as they scroll into view, where the browser supports scroll-driven animation */
@@ -85,7 +119,15 @@ abbr {{ text-decoration: underline dotted {INK_SOFT}; cursor: help; }}
   .card {{ animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }}
   @keyframes rise {{ from {{ opacity: 0; transform: translateY(18px); }} to {{ opacity: 1; transform: none; }} }}
 }}
-@media (prefers-reduced-motion: reduce) {{ .card {{ animation: none !important; }} }}
+@supports (animation-timeline: view()) {{
+  .tl .st, .ledger, table.ev tbody tr {{ animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 20%; }}
+  .fig .draw {{ animation: draw linear both; animation-timeline: view(); animation-range: entry 30% cover 45%; }}
+  .fig .pop {{ animation: fade linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }}
+  @keyframes draw {{ from {{ stroke-dashoffset: 1; }} to {{ stroke-dashoffset: 0; }} }}
+  @keyframes fade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+}}
+.fig .draw {{ stroke-dasharray: 1; }}
+@media (prefers-reduced-motion: reduce) {{ .card, .tl .st, .ledger, table.ev tbody tr, .fig * {{ animation: none !important; }} }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -148,22 +190,6 @@ def pm(pmid: str) -> str:
     return f'<a href="https://pubmed.ncbi.nlm.nih.gov/{pmid}/" target="_blank">PMID {pmid}</a>'
 
 
-def question_cards(md: str) -> list[tuple[str, list[list[str]]]]:
-    """Split docs/OPEN_QUESTIONS.md into (section, rows) from its markdown tables."""
-    out = []
-    for block in re.split(r"^## ", md, flags=re.M)[1:]:
-        title, *lines = block.splitlines()
-        rows = [[c.strip() for c in ln.strip().strip("|").split("|")]
-                for ln in lines if ln.startswith("|") and not ln.startswith("|---")]
-        out.append((title.strip(), rows[1:]))
-    return out
-
-
-def inline_md(s: str) -> str:
-    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-    return re.sub(r"PMID (\d+)", lambda m: pm(m.group(1)), s)
-
-
 OUTPUTS = [RESULTS / "mri_trend_scans.csv", RESULTS / "mri_trend_sensitivity.csv",
            RESULTS / "mri_trend_evidence.csv", RESULTS / "mri_trend_forecast.csv", KS_PATH]
 scans, sens, ev, ks = load(max(p.stat().st_mtime for p in OUTPUTS))
@@ -217,99 +243,134 @@ with st.sidebar:
     st.caption(f"{DISCLAIMER} {CREDIT}")
 
 
+# ---------- small drawings for the text sections ---------------------------------------------
+def fig_scans() -> str:
+    """One mark per scan in date order: a dot, or an ochre ring for a rougher scan."""
+    s = scans.sort_values("days_since_surgery")
+    w, n = 300, len(s)
+    step = (w - 24) / (n - 1)
+    marks = "".join(
+        f'<circle class="pop" style="animation-delay:{0.04 * i:.2f}s" cx="{12 + i * step:.1f}" cy="22" r="5.2" '
+        + (f'fill="none" stroke="{OCHRE}" stroke-width="2.2"/>' if f else f'fill="{INK}"/>')
+        for i, f in enumerate(s["flagged"]))
+    return (f'<svg class="fig" viewBox="0 0 {w} 44" width="100%" aria-hidden="true">'
+            f'<line x1="12" x2="{w - 12}" y1="22" y2="22" stroke="{RULE}"/>{marks}'
+            f'<text x="12" y="42" font-size="11" fill="{INK_SOFT}">Dec 2023</text>'
+            f'<text x="{w - 12}" y="42" font-size="11" fill="{INK_SOFT}" text-anchor="end">Nov 2026</text></svg>')
+
+
+def fig_rise() -> str:
+    """The twelve clean settled scans and their trend line, as a small sketch."""
+    t = scans[scans["in_trend_unflagged"]]
+    d, v = t["days_since_surgery"].to_numpy(float), t["flair_ml_t1.8"].to_numpy(float)
+    line = otb.mri_trend.trend_line(d, v)
+    w, h, p = 300, 84, 10
+    x = lambda q: p + (q - d.min()) / (d.max() - d.min()) * (w - 2 * p)
+    y = lambda q: h - p - q / (v.max() * 1.1) * (h - 2 * p)
+    dots = "".join(f'<circle cx="{x(a):.1f}" cy="{y(b):.1f}" r="3.4" fill="{INK}" opacity=".75"/>'
+                   for a, b in zip(d, v))
+    y0, y1 = y(otb.mri_trend.line_at(line, d.min())), y(otb.mri_trend.line_at(line, d.max()))
+    return (f'<svg class="fig" viewBox="0 0 {w} {h}" width="100%" aria-hidden="true">'
+            f'<line x1="{p}" x2="{w - p}" y1="{h - p}" y2="{h - p}" stroke="{RULE}"/>{dots}'
+            f'<path class="draw" pathLength="1" d="M{x(d.min()):.1f},{y0:.1f} L{x(d.max()):.1f},{y1:.1f}" '
+            f'stroke="{OXBLOOD}" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>')
+
+
+def fig_three() -> str:
+    """Three possible causes, one question mark."""
+    items = [("radiation", VERDIGRIS), ("scanners", OCHRE), ("tumor", PLUM)]
+    out = "".join(
+        f'<g class="pop" style="animation-delay:{0.15 * i:.2f}s"><circle cx="{50 + i * 100}" cy="24" r="17" fill="none" '
+        f'stroke="{c}" stroke-width="2.2"/><text x="{50 + i * 100}" y="31" font-size="20" text-anchor="middle" '
+        f'fill="{c}">?</text><text x="{50 + i * 100}" y="60" font-size="13" text-anchor="middle" '
+        f'fill="{INK_SOFT}">{name}</text></g>' for i, (name, c) in enumerate(items))
+    return f'<svg class="fig" viewBox="0 0 300 66" width="100%" aria-hidden="true">{out}</svg>'
+
+
+def mark(kind: str) -> str:
+    if kind == "fit":
+        return f'<span class="m" style="background:{VERDIGRIS}" title="fits">✓</span>'
+    if kind == "no":
+        return f'<span class="m" style="background:{PLUM}" title="points against">✗</span>'
+    return '<span class="m none">·</span>'
+
+
 # ---------- opening --------------------------------------------------------------------------
 html(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
              "and twenty dots for twenty scans"))
 html('<p class="lede">Dan has a brain tumor and has published all of his data. We measured his 20 '
-     'brain scans the same way and found a slow change that no comparison of two scans can '
-     'show. Here is what it is, how sure we are, and what we would ask his doctors.</p>')
-html(f'<div class="note"><b>{DISCLAIMER}</b> Nothing here is a diagnosis. Results go to Dan\'s '
-     f'family through the organizers, as questions for his doctors. {CREDIT}</div>')
+     'brain scans the same way and found a slow change that no comparison of two scans can show.</p>')
+html(f'<div class="note"><b>{DISCLAIMER}</b> Results go to Dan\'s family through the organizers, as '
+     f'questions for his doctors. {CREDIT}</div>')
 
 # ---------- in one minute --------------------------------------------------------------------
 plate("Plate I · in one minute")
 st.header("In one minute", anchor="minute")
 html(f"""<div class="grid g3">
-<div class="card"><div class="num">what we did</div><h4>Measured every scan the same way</h4>
-<p>20 scans, three years, several machines. Each one is measured against healthy tissue from the
-same scan, so a brighter machine doesn't look like a change.</p></div>
-<div class="card"><div class="num">what we found</div><h4>A slow rise near the surgery site</h4>
+<div class="card"><div class="num">what we did</div>{fig_scans()}
+<h4>20 scans, measured the same way</h4><p>Each one against healthy tissue in the same scan.</p></div>
+<div class="card"><div class="num">what we found</div>{fig_rise()}
 <p class="big">+{c2['slope_per_year']:.1f} mL a year</p>
-<p class="k">95% range {c2['slope_lo']:+.1f} to {c2['slope_hi']:+.1f}, since mid-2024</p>
-<p>Too small to see between two scans. Water movement (<abbr title="apparent diffusion coefficient:
-how freely water moves; it drops where cells pack tightly">ADC</abbr>) hasn't changed.</p></div>
-<div class="card"><div class="num">what it means</div><h4>A question, not a diagnosis</h4>
-<p>It could be radiation after-effects, the scanners, or tumor. We list what points each way and
-what would settle it, for his doctors.</p></div>
+<p class="k">range {c2['slope_lo']:+.1f} to {c2['slope_hi']:+.1f}, since mid-2024. Too small to see between two scans.</p></div>
+<div class="card"><div class="num">what it means</div>{fig_three()}
+<h4>A question for his doctors</h4><p>We list what would settle it. No diagnosis.</p></div>
 </div>""")
 
 # ---------- the explorer ---------------------------------------------------------------------
 plate("Plate II · seeing it")
 st.header("Why every report says stable", anchor="stable")
-html("Bright tissue on <abbr title='a common MRI setting where swelling, scarring and tumor all "
-     "look bright'>FLAIR</abbr> near the cavity left by surgery, on every scan. Click through the "
-     "three steps.")
+html("Click through the three steps.")
 frame(explorer(scans, stamp("explorer.html")), 1010)
-st.caption(f"Every number here comes from `results/mri_trend_scans.csv`, computed with the "
-           f"analysis's own code. {DISCLAIMER} {CREDIT}")
+st.caption(f"Computed from `results/mri_trend_scans.csv` with the analysis's own code. {DISCLAIMER} {CREDIT}")
 
 # ---------- is it real -----------------------------------------------------------------------
 plate("Plate III · trying to break it")
 st.header("Is the rise real?", anchor="real")
-html("We tried to make it go away, four ways. It mostly survived. One check failed, and we "
-     "report it.")
+html("We tried to make it go away. It mostly survived. One check failed, and we show it.")
 frame(checks(scans, sens, stamp("checks.html")), 730)
 
 plain = {
-    "mirror region: volume": ("Healthy side reads near zero",
-                              "The same measurement on the mirror spot in the healthy half finds almost nothing: 0.45 mL at most."),
-    "mirror region: trend": ("Healthy side stays flat",
-                             "It doesn't. It creeps up at about a ninth of the rate near the cavity. Its overall brightness is flat, so the scans aren't simply getting brighter. It may be image processing, or real radiation change on the healthy side."),
-    "relative ADC on the healthy side": ("Healthy-side water movement stays normal",
-                                         "ADC on the healthy side sits at 1.00, as it should, with no trend."),
+    "mirror region: volume": ("Healthy side reads near zero", "0.45 mL at most."),
+    "mirror region: trend": ("Healthy side stays flat", "It creeps up too, about a ninth as fast."),
+    "relative ADC on the healthy side": ("Healthy-side water movement is normal", "1.00, no trend."),
     "shuffled scan order": ("Random orders give no trend",
-                            f"Shuffled orders centre on zero. The real order is steeper than {100 - c7['shuffle_p'] * 100:.0f}% of them."),
+                            f"The real order is steeper than {100 - c7['shuffle_p'] * 100:.0f}% of them."),
 }
-cards = []
+rows = []
 for nc in ks["negative_controls"]:
-    title, body = plain.get(nc["name"], (nc["name"], nc["observed"]))
-    mark = (f'<span class="mark" style="background:{VERDIGRIS}">✓</span>' if nc["passed"]
-            else f'<span class="mark" style="background:{PLUM}">✗</span>')
-    cards.append(f'<div class="card"><h4>{mark}{title}</h4><p>{body}</p></div>')
-html('<h4 style="margin-top:1rem;font-size:1.2rem">Tests where the right answer is "nothing happened"</h4>'
-     f'<div class="grid g2">{"".join(cards)}</div>')
-html(f"Dropping any single scan gives {c7['leave_one_out'][0]:+.1f} to {c7['leave_one_out'][1]:+.1f} mL "
-     f"a year, so no one scan carries the result. Across the {len(alts)} alternatives, "
-     f"{n_rise} still find a rise and all slopes stay between {alts.slope_per_year.min():+.1f} and "
-     f"{alts.slope_per_year.max():+.1f}.")
+    title, body = plain.get(nc["name"], (nc["name"], ""))
+    rows.append(f'<div class="ledger">{mark("fit" if nc["passed"] else "no")}<div><b>{title}</b>'
+                f'<span class="k"> {body}</span></div></div>')
+html('<h4 class="sub">Checks where the right answer is "nothing happened"</h4>'
+     f'<div class="grid g2 tight">{"".join(rows)}</div>')
+html(f'<p class="k">Dropping any one scan: {c7["leave_one_out"][0]:+.1f} to {c7["leave_one_out"][1]:+.1f} '
+     f'mL a year. No single scan carries the result.</p>')
 
 # ---------- what could explain it ------------------------------------------------------------
 plate("Plate IV · compare the explanations")
 st.header("What could explain it", anchor="why")
-html("Three explanations, side by side, with what points each way. None is confirmed, and they "
-     "can mix. The papers behind each point were checked word for word on PubMed.")
-html(f"""<div class="grid g3">
-<div class="card"><div class="num">explanation 1</div><h4>After-effects of treatment</h4>
-<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
-<li>FLAIR can swing for about 18 months after radiation ({pm('40814426')}). Radiation probably ended around mid-2024, near where our trend starts.</li>
-<li>Radiation change in white matter can keep growing for three years ({pm('39126664')}).</li>
-<li>ADC, which drops where cells pack tightly, hasn't moved.</li></ul>
-<p class="k">Would settle it: the radiation end date and type, and whether the next scans level off.</p></div>
-<div class="card"><div class="num">explanation 2</div><h4>The scans themselves</h4>
-<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
-<li>The healthy side creeps up too, about a ninth as fast.</li>
-<li>The data lab's own whole-brain numbers slope down, not up.</li></ul>
-<p><span class="chip" style="background:{PLUM}">against</span></p><ul>
-<li>Overall brightness is flat. Correcting each scan for it makes the rise a little steeper (+2.1 mL a year).</li></ul>
-<p class="k">Would settle it: the scanner and processing settings for each date.</p></div>
-<div class="card"><div class="num">explanation 3</div><h4>Tumor</h4>
-<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
-<li>The rise holds in {n_rise} of {len(alts)} alternatives and against 10,000 shuffles.</li></ul>
-<p><span class="chip" style="background:{PLUM}">against</span></p><ul>
-<li>ADC is flat.</li><li>Every radiology report so far found no progression.</li>
-<li>The August 2026 FET PET showed no uptake.</li></ul>
-<p class="k">Would settle it: a radiologist's read, with perfusion imaging if they think it's needed.</p></div>
-</div>""")
+html("Three explanations. Each row is one piece of evidence; ✓ fits that explanation, ✗ points "
+     "against it. They can mix.")
+EVIDENCE = [
+    (f"The rise starts about when radiation probably ended ({pm('40814426')})", ("fit", "", "")),
+    (f"The healthy side creeps up too ({pm('39126664')})", ("fit", "fit", "")),
+    ("Overall scan brightness stays flat", ("", "no", "")),
+    ("The data lab's whole-brain numbers slope down", ("", "fit", "")),
+    (f"The rise survives {n_rise} of {len(alts)} changed choices and 10,000 shuffles", ("fit", "", "fit")),
+    ("Water movement (ADC) hasn't changed", ("fit", "", "no")),
+    ("August 2026 PET scan: no uptake", ("", "", "no")),
+    ("Every radiology report: no progression", ("", "", "no")),
+]
+SETTLE = ["radiation date and type; the next scans level off",
+          "scanner settings for each date", "a radiologist's read"]
+body = "".join(f'<tr><td>{label}</td>{"".join(f"<td>{mark(k)}</td>" for k in ks_)}</tr>'
+               for label, ks_ in EVIDENCE)
+html(f"""<div class="evwrap"><table class="ev">
+<thead><tr><th></th><th style="color:{VERDIGRIS}"><span class="full">Radiation<br>after-effects</span><span class="short">Radiation</span></th>
+<th style="color:{OCHRE}"><span class="full">The scans<br>themselves</span><span class="short">Scans</span></th><th style="color:{PLUM}">Tumor</th></tr></thead>
+<tbody>{body}</tbody>
+<tfoot><tr><td>What would settle it</td>{"".join(f"<td>{s}</td>" for s in SETTLE)}</tr></tfoot>
+</table></div>""")
 
 with st.expander(f"All {len(ev)} checked quotes from {ev.pmid.nunique()} papers"):
     names = {h["id"]: h["statement"] for h in ks["hypotheses"]}
@@ -327,103 +388,66 @@ with st.expander(f"All {len(ev)} checked quotes from {ev.pmid.nunique()} papers"
 # ---------- questions ------------------------------------------------------------------------
 plate("Plate V · what we would ask")
 st.header("What we'd ask", anchor="ask")
-html("These go to the family through the organizers. Each one says what would settle it.")
-for title, rows in question_cards((ROOT / "docs/OPEN_QUESTIONS.md").read_text()):
-    if not title.lower().startswith("for "):
-        continue
-    who = "his care team" if "care team" in title else "the data lab"
-    st.markdown(f"#### For {who}")
-    html("".join(
-        f'<div class="card"><div class="num">question {i}</div><h4>{inline_md(q)}</h4>'
-        f'<p>{inline_md(why)}.</p><p class="k">Would settle it: {inline_md(settle)}</p></div>'
-        for i, (q, why, settle) in enumerate(rows, 1)))
+html("Through the organizers. Each answer changes the plan.")
+QUESTIONS = [
+    ("his care team", "Is a slow rise like this expected after his treatment?",
+     "If yes, the radiation explanation gains ground.", "a radiologist's look at the chart"),
+    ("his care team", "When did radiation end, and was it photon or proton?",
+     "Sets where the trend should start. Photon radiation could explain the healthy-side creep.",
+     "the radiation record"),
+    ("his care team", "Can the two 2026 scans be matched to the others?",
+     "Two more points count now, instead of in months.", "protocol details or a repeat scan"),
+    ("the data lab", "How are the viewer's brightness cut-offs set?",
+     "Would explain why their trend goes down and ours goes up.", "one line describing the method"),
+    ("the data lab", "Did scanner settings or processing change from 2024 to 2026?",
+     "If yes, we correct for it and see if the rise shrinks.", "settings for each scan date"),
+    ("the data lab", "Is there an expert outline to check our region against?",
+     "Checks our measurement on Dan's own scans.", "one expert segmentation"),
+]
+html('<div class="grid g3">' + "".join(
+    f'<div class="card"><div class="num">for {who}</div><h4>{q}</h4><p>→ {then}</p>'
+    f'<p class="k">Settles it: {settle}</p></div>' for who, q, then, settle in QUESTIONS) + "</div>")
+html(f'<p class="k">Full wording, with the papers behind each: '
+     f'<a href="{REPO}/blob/main/docs/OPEN_QUESTIONS.md" target="_blank">docs/OPEN_QUESTIONS.md</a></p>')
 
 # ---------- what happens next ----------------------------------------------------------------
 plate("Plate VI · what happens next")
 st.header("What happens next", anchor="next")
-html("The three explanations predict different futures, so Dan's next scans will test them. We "
-     "wrote down what to expect before those scans exist, so nobody can bend the story afterwards.")
+html("Each explanation predicts a different future. We wrote down what the next scans should show "
+     "before they exist.")
 frame(forecast(scans, stamp("forecast.html")), 900)
-st.caption(f"From `results/mri_trend_forecast.csv` and claim c9, made by "
-           f"`analyses/02_mri_trend/forecast.py`. If the true rise is at the slow end of its range, it "
-           f"takes about {c9['scans_for_90_slow_end']} scans; at the fast end, "
+st.caption(f"From `results/mri_trend_forecast.csv` (claim c9). If the true rise is at the slow end of "
+           f"its range it takes about {c9['scans_for_90_slow_end']} scans; at the fast end, "
            f"{c9['scans_for_90_fast_end']}. {DISCLAIMER} {CREDIT}")
 
-st.markdown("#### What each answer would change")
-html("Each answer to the questions above moves the plan one way or another.")
-NEXT = [
-    ("When did radiation end, and was it photon or proton?",
-     "If it ended around mid-2024, the trend starts near the scan doctors use as the new baseline, "
-     "and the after-effects window closes around mid-2027. Photon radiation can change the healthy "
-     "side for three years, which would explain our failed check.",
-     "Rerun with the exact date. One command."),
-    ("Can the two 2026 scans be matched to the others?",
-     f"Both already sit above the line ({c9['level_today_ml']:.1f} mL is the line's level now). "
-     "If they can be used, two points join the trend today instead of in four months.",
-     "The fastest way to more certainty."),
-    ("Did the scanner settings or processing change?",
-     "If yes, we correct for it and see if the rise shrinks. If no, the scans explanation loses "
-     "ground.",
-     "A table of settings per date from the data lab."),
-    ("Does an expert outline match ours?",
-     "If it agrees on two or three scans, the measurement is checked on Dan's own images. If not, "
-     "we fix the region and rerun.",
-     "Two or three outlines from a neuroradiologist."),
-    ("Would his radiologist want perfusion imaging?",
-     "That's their call. Perfusion is the usual tool for telling treatment change from "
-     "tumor. We hand them a measured trend to look at.",
-     "Their judgment."),
-]
-html('<div class="grid g2">' + "".join(
-    f'<div class="card"><div class="num">if we learn</div><h4>{q}</h4><p>{a}</p>'
-    f'<p class="k">{k}</p></div>' for q, a, k in NEXT) + "</div>")
-
-st.markdown("#### What it becomes")
-html("""<div class="grid g3">
-<div class="card"><div class="num">step 1 · first 2 months</div><h4>Know the ruler's error</h4>
-<p>A neuroradiologist outlines the bright area on a few of Dan's scans, and we compare. We also
-measure how much the number moves when nothing changed, on public scans taken close together.</p></div>
-<div class="card"><div class="num">step 2 · months 2 to 5</div><h4>Test it where the answer is known</h4>
-<p>Run the same code on public sets of brain-tumor scans where experts already judged what happened:
-LUMIERE (91 patients) and UCSF-ALPTDG (298 patients). Does a slow rise with flat ADC mean
-something different in people whose change turned out to be treatment, not tumor?</p></div>
-<div class="card"><div class="num">step 3 · ongoing</div><h4>Keep Dan's tracker running</h4>
-<p>Each new scan goes in and the forecast updates. In early 2028 we check whether our prediction
-came true, and publish either way.</p></div>
-</div>""")
-html(f'<p>That becomes two papers: a case report on Dan\'s scans, and a short methods paper on '
-     f'tracking slow change across scans from different machines. The full plan, with the standards '
-     f'it follows, is in <a href="{REPO}/blob/main/docs/RESEARCH_PLAN.md" target="_blank">'
-     f'docs/RESEARCH_PLAN.md</a>.</p>')
+by90 = pd.Timestamp(c9["by_90"] + "-01").strftime("%b %Y")
+STEPS = [("Dec 2026", "Prediction written", "Saved before the next scans exist."),
+         ("+2 months", "Check the ruler", "A specialist outlines a few scans; we compare."),
+         ("+5 months", "Test on 389 patients", "Public scans where experts know the outcome."),
+         (by90, "Score the prediction", "Did it level off, or keep rising?")]
+html('<h4 class="sub">What it becomes</h4><div class="tl">' + "".join(
+    f'<div class="st" style="animation-delay:{0.12 * i:.2f}s"><div class="dot">{i + 1}</div>'
+    f'<div class="when">{when}</div><b>{what}</b><p>{line}</p></div>'
+    for i, (when, what, line) in enumerate(STEPS)) + "</div>")
+html(f'<p class="k">That becomes a case report and a methods paper. Public data: LUMIERE (91 patients) '
+     f'and UCSF-ALPTDG (298). Full plan: <a href="{REPO}/blob/main/docs/RESEARCH_PLAN.md" '
+     f'target="_blank">docs/RESEARCH_PLAN.md</a></p>')
 
 # ---------- who this helps -------------------------------------------------------------------
 plate("Plate VII · why it's useful")
 st.header("Who this helps", anchor="helps")
-html("""<div class="grid g2">
-<div class="card"><h4>Dan and his family</h4><p>One clear question, with numbers and what would
-settle it, to bring to the next appointment. Dan has said he's had to make decisions on very little
-data; this turns his own scans into data.</p></div>
-<div class="card"><h4>His radiologists</h4><p>A measured trend across all 20 scans to set next to
-their reads, with its uncertainty, and the check that failed shown up front.</p></div>
-<div class="card"><h4>The data lab</h4><p>Two concrete questions about how their volumes are made,
-which matter for anyone using their viewer.</p></div>
-<div class="card"><h4>Other patients</h4><p>The same method runs on anyone's aligned scans with one
-command, and the code is open. More patients publishing data only helps if tools like this exist.</p></div>
-</div>""")
+HELPS = [("Dan and his family", "One clear question for the next appointment."),
+         ("His radiologists", "A measured trend across all 20 scans."),
+         ("The data lab", "Two concrete questions about their numbers."),
+         ("Other patients", "Open code that runs on anyone's aligned scans.")]
+html('<div class="grid g4">' + "".join(f'<div class="card"><h4>{who}</h4><p>{what}</p></div>'
+                                       for who, what in HELPS) + "</div>")
 
 # ---------- how it works ---------------------------------------------------------------------
 plate("Plate VIII · how it works")
 st.header("How it works", anchor="how")
 html(svg_img(ROOT / "assets/how-it-works.svg", "Five engraved figures: twenty scans, one grid, "
              "dividers measuring, a balance, and a small chart"))
-html("""<div class="grid g3">
-<div class="card"><div class="num">1 · line up</div><p>All 20 scans sit on one grid, so the same
-spot means the same place in the brain every time.</p></div>
-<div class="card"><div class="num">2 · measure fairly</div><p>Brightness is judged against healthy
-white matter in the same scan. A brighter machine doesn't read as more swelling.</p></div>
-<div class="card"><div class="num">3 · trend with honest error</div><p>A slope that one odd scan
-can't drag around, judged against the smallest change the measurement can resolve.</p></div>
-</div>""")
 with st.expander("The full method"):
     st.markdown((ROOT / "docs/METHODS.md").read_text().split("\n", 1)[1])
 
@@ -492,11 +516,12 @@ GLOSSARY = [
 ]
 plate("Plate IX · plain words")
 st.header("Words used on this page", anchor="words")
-html("<p>Every term on the page, in one or two sentences.</p>")
+html("<p>Every term on the page, in a sentence or two. Open a group.</p>")
 for group, items in GLOSSARY:
-    st.markdown(f"#### {group}")
-    html('<div class="grid g3">' + "".join(
-        f'<div class="card"><h4>{t}</h4><p>{d}</p></div>' for t, d in items) + "</div>")
+    with st.expander(f"{group} · {', '.join(t for t, _ in items)}"):
+        html('<div class="grid g3">' + "".join(
+            f'<div class="card" style="animation:none"><h4>{t}</h4><p>{d}</p></div>'
+            for t, d in items) + "</div>")
 
 html(f'<div class="foot">{DISCLAIMER} {CREDIT}<br>Made at Sundai Hack 153 with Research to the '
      'People. No scan images are shown or stored here; every number comes from the analysis '

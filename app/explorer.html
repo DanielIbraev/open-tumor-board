@@ -37,9 +37,10 @@
   #controls.open { max-height:640px; opacity:1; margin:0 0 10px; padding-bottom:6px; }
   #notes { max-height:320px; opacity:1; border-top:1px solid var(--rule); padding-top:8px; font-size:16px; line-height:1.5; }
   #notes.hide { max-height:0; opacity:0; padding-top:0; border-top-color:transparent; }
-  #notes dl { display:grid; grid-template-columns:150px 1fr; gap:6px 14px; margin:6px 0; }
-  #notes dt { color:var(--soft); font-style:italic; }
-  #notes dd { margin:0; }
+  #notes .key { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin:4px 0 6px; font-size:14.5px; color:var(--soft); }
+  #notes .key span { display:inline-flex; align-items:center; gap:7px; }
+  #notes .key svg { flex:0 0 auto; }
+  #notes .close { margin:6px 0 2px; }
   #why { font-style:italic; color:var(--soft); margin:0 2px 4px; font-size:15.5px; line-height:1.4; }
   #why:empty { display:none; }
   .pairnav { display:none; gap:6px; align-items:center; margin:4px 2px; font-size:14.5px; color:var(--soft); }
@@ -60,12 +61,11 @@
     .main { grid-column:1; grid-row:2; }
     #controls.open { max-height:560px; }
     #notes { max-height:640px; }
-    #notes dl { grid-template-columns:1fr; gap:2px; }
-    #notes dd { margin-bottom:6px; }
+    #notes .key { grid-template-columns:1fr; gap:4px; }
     #say { font-size:20px; }
     .row .lab { width:100%; margin-top:4px; font-size:13.5px; font-variant:small-caps; letter-spacing:.06em; }
   }
-  @media (max-width:560px) { .row .lab { width:100%; } .steps button { font-size:13px; } #notes dl { grid-template-columns:1fr; gap:2px; } #notes dd { margin-bottom:6px; } }
+  @media (max-width:560px) { .row .lab { width:100%; } .steps button { font-size:13px; } #notes .key { grid-template-columns:1fr; gap:4px; } }
 </style>
 </head>
 <body>
@@ -182,22 +182,23 @@ const WHY = {
   flag: {0: 'Only the scans from the usual 3 T machine with normal settings.',
          1: 'Adds three rougher scans (a low-resolution FLAIR, a PET-MR and a 1.5 T machine). Ochre rings mark them.'},
 };
+const G = (w, inner) => `<svg width="${w}" height="16" viewBox="0 0 ${w} 16">${inner}</svg>`;
+const KEY = (items, close) => '<div class="key">' + items.map(([g, t]) => `<span>${g}${t}</span>`).join('') + `</div><p class="close">${close}</p>`;
 const NOTES = {
-  1: `<dl><dt>a dot</dt><dd>one scan: how many millilitres near the cavity look bright on FLAIR</dd>
-      <dt>the shaded band</dt><dd>how far the next scan has to move before the change is bigger than measurement noise (4.1 mL either way)</dd>
-      <dt>the hatched strip</dt><dd>the first six months after surgery, when swelling from the operation was still going down. Not counted.</dd>
-      <dt>dotted lines</dt><dd>when each treatment started, to the month</dd></dl>
-      Every pair lands inside its band. That is why each report could fairly say "stable".`,
-  2: `<dl><dt>the dashed line</dt><dd>the trend, using a method that one odd scan can't drag around</dd>
-      <dt>the pale fan</dt><dd>the range of slopes the data allow (95%). It doesn't include flat.</dd>
-      <dt>the grey dashed line</dt><dd>the same measurement on the mirror spot in the healthy half, where nothing should change</dd>
-      <dt>the two bars</dt><dd>the whole rise compared with the smallest change one pair of scans could show</dd></dl>
-      Small steps that mostly go one way add up. That's the whole idea.`,
+  1: KEY([[G(16, '<circle cx="8" cy="8" r="5" fill="#9B3A2E"/>'), 'one scan'],
+          [G(26, '<rect x="1" y="2" width="24" height="12" fill="#E3D5B8" stroke="#B5852A" stroke-dasharray="3 3"/>'), 'noise: ±4.1 mL'],
+          [G(26, '<rect x="1" y="2" width="24" height="12" fill="none" stroke="#B8A684"/><path d="M3 14 L13 2 M11 14 L21 2 M19 14 L25 7" stroke="#B8A684"/>'), 'first 6 months, not counted'],
+          [G(12, '<line x1="6" x2="6" y1="0" y2="16" stroke="#5E5044" stroke-dasharray="2 2"/>'), 'a treatment starts']],
+         'Every pair stays inside its band, so every report says "stable".'),
+  2: KEY([[G(26, '<line x1="1" x2="25" y1="8" y2="8" stroke="#9B3A2E" stroke-width="2" stroke-dasharray="6 3"/>'), 'the trend'],
+          [G(26, '<path d="M1 8 L25 2 L25 14 Z" fill="#9B3A2E" opacity=".18"/>'), '95% range of the slope'],
+          [G(26, '<line x1="1" x2="25" y1="8" y2="8" stroke="#5E5044" stroke-width="1.3" stroke-dasharray="5 4"/>'), 'healthy side']],
+         'Small steps, mostly one way, add up.'),
 };
 const LEDE = {
-  1: 'A radiologist compares each new scan with the one before. Here is every such pair from the settled period. A change has to be bigger than the shaded band to stand out from measurement noise, and none is.',
-  2: 'Now all twelve settled scans at once. Each step was too small to notice, but they mostly go one way. The dashed line is the trend, and the pale fan is how sure we are about its slope.',
-  3: 'Every analysis makes choices. Change one and the answer is redrawn. The hollow marker below stays on our main analysis so you can compare.',
+  1: 'Each scan against the one before, the way a radiologist reads them. A change has to leave the shaded band to count. None does.',
+  2: 'All twelve settled scans at once. Small steps, mostly up.',
+  3: 'Change one choice and the chart redraws. The hollow marker stays on our main answer.',
 };
 
 // ---- build the target picture for the current state --------------------------------------
