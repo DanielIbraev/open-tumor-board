@@ -1,8 +1,9 @@
-"""The demo page for analysis 02: one scroll from the question to the questions for the doctors.
+"""The demo page for analysis 02, in one scroll: what we did, what we found, whether it holds,
+what could explain it, and what we'd ask Dan's doctors.
 
-Reads results/, runs/*.ks.json, docs/ and assets/ only. Never opens data/private/. The live
-chart recomputes the trend from results/mri_trend_scans.csv with the same functions the
-analysis uses (otb/mri_trend.py), so a visitor can change one choice and watch the answer.
+Reads results/, runs/*.ks.json, docs/ and assets/ only. Never opens data/private/. Every number
+in the animated widgets is computed in Python with the analysis's own functions (app/widgets.py);
+the browser only draws and animates between those answers.
 
 Run:  streamlit run app/streamlit_app.py
 """
@@ -10,63 +11,91 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from otb import mri_trend as mt  # noqa: E402
+sys.path.insert(0, str(ROOT / "app"))
+import widgets  # noqa: E402
 
 RESULTS = ROOT / "results"
 KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
 DISCLAIMER = "Research prototype. Not medical advice."
 CREDIT = "Data: Dan S. / openastrocytoma.com"
-DAYS_PER_MONTH = 30.44
+REPO = "https://github.com/DanielIbraev/open-tumor-board"
 
 # docs/STYLE.md
 PARCHMENT, FOXING, INK, INK_SOFT, RULE = "#EFE6D2", "#E3D5B8", "#2B231C", "#5E5044", "#B8A684"
 OXBLOOD, INDIGO, OCHRE, VERDIGRIS, PLUM = "#9B3A2E", "#2F4868", "#B5852A", "#4C7A5C", "#6E3F66"
 SERIF = "'IM Fell English', 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
 
-# Public timeline from docs/CASE.md, months since surgery, month precision (as on Plate III).
-TREATMENTS = [("ivosidenib", 3.6), ("Optune", 5.6), ("vaccine", 15.6), ("TMZ ends", 16.6),
-              ("pembrolizumab", 27.6), ("AutEM", 33.6)]
-
-st.set_page_config(page_title="open-tumor-board · Dan's MRI trend", page_icon="🧠", layout="centered")
+st.set_page_config(page_title="open-tumor-board · Dan's MRI trend", page_icon="🧠",
+                   layout="centered", initial_sidebar_state="collapsed")
 
 st.markdown(f"""
 <style>
 html, body, [class*="css"], .stMarkdown, .stCaption, h1, h2, h3, h4, p, li, td, th, label,
-button, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {{ font-family: {SERIF} !important; }}
-h1, h2, h3 {{ color: {INK}; letter-spacing: .01em; }}
-h2 {{ border-bottom: 1px solid {RULE}; padding-bottom: .25rem; margin-top: 2.2rem; }}
-.plate {{ font-variant: small-caps; letter-spacing: .18em; color: {INK_SOFT}; font-size: .85rem; margin-bottom: -.6rem; }}
-.note {{ border-left: 3px solid {OCHRE}; padding: .55rem .9rem; background: {FOXING}; margin: .6rem 0 1rem; }}
-.card {{ border: 1px solid {RULE}; padding: .8rem 1rem; margin: .55rem 0; background: #F4ECDB; }}
-.card q {{ font-style: italic; }}
-.chip {{ display: inline-block; padding: 0 .5rem; margin-right: .4rem; font-size: .8rem;
-         font-variant: small-caps; letter-spacing: .08em; color: {PARCHMENT}; }}
-.verdict {{ font-size: 1.15rem; margin: .3rem 0 .8rem; }}
-.foot {{ color: {INK_SOFT}; font-style: italic; font-size: .85rem; border-top: 1px solid {RULE};
-         padding-top: .6rem; margin-top: 2.5rem; text-align: center; }}
-[data-testid="stMetricValue"] {{ color: {OXBLOOD}; }}
+button, summary {{ font-family: {SERIF} !important; }}
+.stMarkdown p, .stMarkdown li {{ font-size: 1.08rem; line-height: 1.6; }}
+h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; margin-top: 2.6rem; }}
+.plate {{ font-variant: small-caps; letter-spacing: .18em; color: {INK_SOFT}; font-size: .85rem; margin: 2.2rem 0 -.9rem; }}
+.lede {{ font-size: 1.3rem !important; line-height: 1.5 !important; margin: .6rem 0 1rem; }}
+.note {{ border-left: 3px solid {OCHRE}; padding: .6rem 1rem; background: {FOXING}; margin: .8rem 0 1.2rem; font-size: 1rem; }}
+.grid {{ display: grid; gap: .8rem; margin: .8rem 0 1rem; }}
+.g3 {{ grid-template-columns: repeat(3, 1fr); }} .g2 {{ grid-template-columns: repeat(2, 1fr); }}
+@media (max-width: 640px) {{ .g3, .g2 {{ grid-template-columns: 1fr; }} }}
+.card {{ border: 1px solid {RULE}; background: #F4ECDB; padding: .9rem 1rem; margin-bottom: .6rem; }}
+.grid .card {{ margin-bottom: 0; }}
+.card .num {{ font-size: .8rem; font-variant: small-caps; letter-spacing: .14em; color: {INK_SOFT}; }}
+.card h4 {{ margin: .15rem 0 .4rem; font-size: 1.12rem; }}
+.card p, .card li {{ font-size: .98rem !important; line-height: 1.5 !important; margin: .25rem 0; }}
+.card ul {{ padding-left: 1.1rem; margin: .2rem 0; }}
+.card .big {{ font-size: 1.9rem !important; color: {OXBLOOD}; line-height: 1.1 !important; }}
+.card .k {{ font-style: italic; color: {INK_SOFT}; font-size: .9rem !important; }}
+.chip {{ display: inline-block; padding: 0 .5rem; font-size: .78rem; font-variant: small-caps; letter-spacing: .08em;
+         color: {PARCHMENT}; margin-right: .35rem; }}
+.mark {{ display: inline-flex; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: {PARCHMENT};
+         align-items: center; justify-content: center; font-size: .95rem; margin-right: .5rem; vertical-align: middle; }}
+abbr {{ text-decoration: underline dotted {INK_SOFT}; cursor: help; }}
+.foot {{ color: {INK_SOFT}; font-style: italic; font-size: .9rem; border-top: 1px solid {RULE};
+         padding-top: .7rem; margin-top: 2.8rem; text-align: center; }}
+/* cards rise in as they scroll into view, where the browser supports scroll-driven animation */
+@supports (animation-timeline: view()) {{
+  .card {{ animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }}
+  @keyframes rise {{ from {{ opacity: 0; transform: translateY(18px); }} to {{ opacity: 1; transform: none; }} }}
+}}
+@media (prefers-reduced-motion: reduce) {{ .card {{ animation: none !important; }} }}
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------- data (results/ and runs/ only) ----------------------------------------------------
 @st.cache_data
 def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
     scans = pd.read_csv(RESULTS / "mri_trend_scans.csv", comment="#")
     sens = pd.read_csv(RESULTS / "mri_trend_sensitivity.csv", comment="#")
     ev = pd.read_csv(RESULTS / "mri_trend_evidence.csv", comment="#", dtype={"pmid": str})
-    ks = json.loads(KS_PATH.read_text())
-    return scans, sens, ev, ks
+    return scans, sens, ev, json.loads(KS_PATH.read_text())
+
+
+def stamp(name: str) -> float:
+    """Cache key part, so an edited widget template is picked up."""
+    return (ROOT / "app" / name).stat().st_mtime
+
+
+@st.cache_data
+def explorer(scans: pd.DataFrame, version: float) -> str:
+    return widgets.explorer_html(scans)
+
+
+@st.cache_data
+def checks(scans: pd.DataFrame, sens: pd.DataFrame, version: float) -> str:
+    return widgets.checks_html(scans, sens)
 
 
 def svg_img(path: Path, alt: str) -> str:
@@ -75,257 +104,198 @@ def svg_img(path: Path, alt: str) -> str:
     return f'<img src="data:image/svg+xml;base64,{b64}" alt="{alt}" style="width:100%">'
 
 
-def trend_line(days: np.ndarray, values: np.ndarray, slope: float) -> tuple[np.ndarray, np.ndarray]:
-    """Theil-Sen line through the median point, as scipy defines the intercept."""
-    x = days / 365.25
-    b = np.median(values) - slope * np.median(x)
-    xs = np.array([x.min(), x.max()])
-    return xs * 365.25 / DAYS_PER_MONTH, b + slope * xs
+def html(s: str) -> None:
+    st.markdown(s, unsafe_allow_html=True)
 
 
-def base_layout(fig: go.Figure, height: int, ytitle: str) -> go.Figure:
-    fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=30, b=10), paper_bgcolor=PARCHMENT,
-        plot_bgcolor=PARCHMENT, font=dict(family=SERIF, color=INK, size=14),
-        legend=dict(orientation="h", y=-0.2, x=0, bgcolor="rgba(0,0,0,0)"),
-        hoverlabel=dict(font_family=SERIF, bgcolor=PARCHMENT), showlegend=True)
-    fig.update_xaxes(title="months since surgery", gridcolor=RULE, gridwidth=0.5, zeroline=False,
-                     linecolor=INK, title_font=dict(size=13))
-    fig.update_yaxes(title=ytitle, gridcolor=RULE, gridwidth=0.5, zeroline=False, linecolor=INK,
-                     title_font=dict(size=13))
-    return fig
+def plate(label: str) -> None:
+    html(f'<p class="plate">{label}</p>')
 
 
-def add_timeline(fig: go.Figure, settle_days: int, top: float) -> None:
-    fig.add_vrect(x0=-1, x1=settle_days / DAYS_PER_MONTH, fillcolor=FOXING, line_width=0, layer="below")
-    for name, m in TREATMENTS:
-        fig.add_vline(x=m, line=dict(color=INK_SOFT, width=0.7, dash="dot"))
-        fig.add_annotation(x=m, y=top, text=f"<i>{name}</i>", showarrow=False, textangle=-90,
-                           xanchor="right", yanchor="top", font=dict(size=11, color=INK_SOFT))
+def pm(pmid: str) -> str:
+    return f'<a href="https://pubmed.ncbi.nlm.nih.gov/{pmid}/" target="_blank">PMID {pmid}</a>'
+
+
+def question_cards(md: str) -> list[tuple[str, list[list[str]]]]:
+    """Split docs/OPEN_QUESTIONS.md into (section, rows) from its markdown tables."""
+    out = []
+    for block in re.split(r"^## ", md, flags=re.M)[1:]:
+        title, *lines = block.splitlines()
+        rows = [[c.strip() for c in ln.strip().strip("|").split("|")]
+                for ln in lines if ln.startswith("|") and not ln.startswith("|---")]
+        out.append((title.strip(), rows[1:]))
+    return out
+
+
+def inline_md(s: str) -> str:
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    return re.sub(r"PMID (\d+)", lambda m: pm(m.group(1)), s)
 
 
 scans, sens, ev, ks = load()
-post = scans[~scans["pre_resection"]].copy()
 claims = {c["id"]: c for c in ks["claims"]}
-c7 = claims["c7"]["value"]
-main = sens[sens["main"]].iloc[0]
+c2, c7 = claims["c2"]["value"], claims["c7"]["value"]
+alts = sens[~sens["main"] & ~sens["group"].isin(["healthy side", "drop one scan"])]
+n_rise = int((alts["verdict"] == "rising").sum())
 
-# ---------- I. the question ------------------------------------------------------------------
-st.markdown(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping "
-                    "through it and twenty dots for twenty scans"), unsafe_allow_html=True)
-st.markdown(f'<div class="note"><b>{DISCLAIMER}</b> Anything here goes to Dan\'s family through '
-            f'the hack organizers, as a question for his doctors. {CREDIT}</div>',
-            unsafe_allow_html=True)
+with st.sidebar:
+    st.markdown("**On this page**")
+    for anchor, name in [("minute", "In one minute"), ("stable", "Why the reports say stable"),
+                         ("real", "Is the rise real?"), ("why", "What could explain it"),
+                         ("ask", "What we'd ask"), ("helps", "Who this helps"), ("how", "How it works")]:
+        st.markdown(f"[{name}](#{anchor})")
+    st.caption(f"{DISCLAIMER} {CREDIT}")
 
-st.markdown("Dan has a brain tumor. It was removed in December 2023, and he has had several "
-            "treatments since. Every few months he gets an MRI, a radiologist compares it with "
-            "the last one, and every report so far says nothing grew. His 20 scans came from "
-            "different machines with different settings, so we asked one of his own questions: "
-            "**when two scans differ, is it the brain or the machine?** We measured every scan "
-            "the same way and lined them all up.")
+# ---------- opening --------------------------------------------------------------------------
+html(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
+             "and twenty dots for twenty scans"))
+html('<p class="lede">Dan has a brain tumor and has published all of his data. We measured his 20 '
+     'brain scans the same way and found a slow change that no comparison of two scans can '
+     'show. Here is what it is, how sure we are, and what we would ask his doctors.</p>')
+html(f'<div class="note"><b>{DISCLAIMER}</b> Nothing here is a diagnosis. Results go to Dan\'s '
+     f'family through the organizers, as questions for his doctors. {CREDIT}</div>')
 
-# ---------- II. the answer -------------------------------------------------------------------
-st.markdown('<p class="plate">Plate I · the short version</p>', unsafe_allow_html=True)
-st.header("A slow rise, too small to see scan by scan")
-c2, c3, c4 = claims["c2"]["value"], claims["c3"]["value"], claims["c4"]["value"]
-m1, m2, m3 = st.columns(3)
-m1.metric("Bright FLAIR near the cavity", f"+{main.slope_per_year:.1f} mL/yr",
-          f"95%: {main.lo:+.1f} to {main.hi:+.1f}", delta_color="off", delta_arrow="off")
-m2.metric("Smallest real scan-to-scan change", f"{c3['mdc95_ml']:.1f} mL",
-          "no single jump passes it", delta_color="off", delta_arrow="off")
-m3.metric("Water movement (ADC)", "flat", "no trend found", delta_color="off", delta_arrow="off")
-st.markdown("Around the hole left by surgery, the tissue that looks bright on FLAIR (the setting "
-            "where swelling and scarring show up) fell fast for six months, then crept up by "
-            "about 1.8 mL a year. Each step is too small to notice between two scans, which fits "
-            "the reports calling them stable. The rise only shows when the twelve settled scans "
-            "are lined up. **This doesn't say the tumor is growing.** Bright FLAIR can be "
-            "swelling, scar, radiation change or tumor, and this method can't tell which.")
+# ---------- in one minute --------------------------------------------------------------------
+plate("Plate I · in one minute")
+st.header("In one minute", anchor="minute")
+html(f"""<div class="grid g3">
+<div class="card"><div class="num">what we did</div><h4>Measured every scan the same way</h4>
+<p>20 scans, three years, several machines. Each one is measured against healthy tissue from the
+same scan, so a brighter machine doesn't look like a change.</p></div>
+<div class="card"><div class="num">what we found</div><h4>A slow rise near the surgery site</h4>
+<p class="big">+{c2['slope_per_year']:.1f} mL a year</p>
+<p class="k">95% range {c2['slope_lo']:+.1f} to {c2['slope_hi']:+.1f}, since mid-2024</p>
+<p>Too small to see between two scans. Water movement (<abbr title="apparent diffusion coefficient:
+how freely water moves; it drops where cells pack tightly">ADC</abbr>) hasn't changed.</p></div>
+<div class="card"><div class="num">what it means</div><h4>A question, not a diagnosis</h4>
+<p>It could be radiation after-effects, the scanners, or tumor. We list what points each way and
+what would settle it, for his doctors.</p></div>
+</div>""")
 
-# ---------- III. try it ----------------------------------------------------------------------
-st.markdown('<p class="plate">Plate II · change our choices yourself</p>', unsafe_allow_html=True)
-st.header("See the trend")
-st.caption("Every analysis makes choices. Change one and the trend is recomputed from the "
-           "measured volumes, with the same code the analysis uses.")
+# ---------- the explorer ---------------------------------------------------------------------
+plate("Plate II · seeing it")
+st.header("Why every report says stable", anchor="stable")
+html("Bright tissue on <abbr title='a common MRI setting where swelling, scarring and tumor all "
+     "look bright'>FLAIR</abbr> near the cavity left by surgery, on every scan. Click through the "
+     "three steps.")
+components.html(explorer(scans, stamp("explorer.html")), height=1010, scrolling=False)
+st.caption(f"Every number here comes from `results/mri_trend_scans.csv`, computed with the "
+           f"analysis's own code. {DISCLAIMER} {CREDIT}")
 
-r1a, r1b = st.columns(2)
-measure = r1a.segmented_control("Brightness cut-off", ["1.6", "1.8", "2.0", "scaled per scan"],
-                                default="1.8", help="How much brighter than healthy white matter "
-                                "a voxel must be to count. 'Scaled per scan' corrects the cut-off "
-                                "for each scan's overall brightness.")
-region = r1b.segmented_control("Region around the cavity", ["30 mm", "40 mm", "50 mm"], default="40 mm")
-r2a, r2b = st.columns(2)
-settle = r2a.segmented_control("Trend starts after", ["90 days", "180 days", "240 days"],
-                               default="180 days")
-extras = r2b.pills("Also show", ["rougher scans", "healthy side", "data lab's numbers"],
-                   selection_mode="multi", default=["healthy side"])
-measure, region, settle = measure or "1.8", region or "40 mm", settle or "180 days"
-extras = extras or []
+# ---------- is it real -----------------------------------------------------------------------
+plate("Plate III · trying to break it")
+st.header("Is the rise real?", anchor="real")
+html("We tried to make it go away, four ways. It mostly survived. One check failed, and we "
+     "report it.")
+components.html(checks(scans, sens, stamp("checks.html")), height=730, scrolling=False)
 
-if region != "40 mm":
-    if measure != "1.8":
-        st.info("The 30 and 50 mm regions were measured at the 1.8 cut-off only, so this view "
-                "uses 1.8.")
-    col, mirror_col = (f"flair_ml_roi{region.split()[0]}", f"mirror_ml_roi{region.split()[0]}")
-elif measure == "scaled per scan":
-    col, mirror_col = "flair_ml_driftcorr", "mirror_ml_driftcorr"
-else:
-    col, mirror_col = f"flair_ml_t{measure}", f"mirror_ml_t{measure}"
-
-settle_days = int(settle.split()[0])
-use_flagged = "rougher scans" in extras
-in_trend = (post["days_since_surgery"] >= settle_days) & (use_flagged | ~post["flagged"])
-tr = post[in_trend]
-days, vals = tr["days_since_surgery"].to_numpy(float), tr[col].to_numpy(float)
-trend = mt.theil_sen(days, vals)
-verdict = mt.verdict(trend)
-mdc = mt.smallest_real_change(vals)
-
-fig = go.Figure()
-shown = post if use_flagged else post[~post["flagged"]]
-fig.add_trace(go.Scatter(
-    x=shown["months_since_surgery"], y=shown[col], mode="lines+markers", name="near the cavity",
-    line=dict(color=OXBLOOD, width=2),
-    marker=dict(size=9, color=OXBLOOD, line=dict(color=np.where(shown["flagged"], OCHRE, OXBLOOD),
-                                                 width=np.where(shown["flagged"], 3, 0))),
-    hovertemplate="month %{x:.1f}<br>%{y:.1f} mL<extra></extra>"))
-if "healthy side" in extras:
-    fig.add_trace(go.Scatter(x=shown["months_since_surgery"], y=shown[mirror_col],
-                             mode="lines+markers", name="healthy side, mirror spot",
-                             line=dict(color=INK_SOFT, width=1.2, dash="dash"),
-                             marker=dict(size=5, color=INK_SOFT),
-                             hovertemplate="month %{x:.1f}<br>%{y:.2f} mL<extra></extra>"))
-if "data lab's numbers" in extras:
-    fig.add_trace(go.Scatter(x=shown["months_since_surgery"], y=shown["viewer_strict_ml"],
-                             mode="lines+markers", name="data lab viewer, whole brain (strict)",
-                             line=dict(color=INK, width=1, dash="dot"), marker=dict(size=5, color=INK),
-                             hovertemplate="month %{x:.1f}<br>%{y:.1f} mL<extra></extra>"))
-if trend["n"] >= 3 and np.isfinite(trend["slope_per_year"]):
-    lx, ly = trend_line(days, vals, trend["slope_per_year"])
-    fig.add_trace(go.Scatter(x=lx, y=ly, mode="lines", name="trend",
-                             line=dict(color=OXBLOOD, width=3, dash="longdash"), hoverinfo="skip"))
-top = float(np.nanmax(shown[[col] + (["viewer_strict_ml"] if "data lab's numbers" in extras else [])]
-                      .to_numpy())) * 1.05
-add_timeline(fig, settle_days, top)
-fig.update_yaxes(range=[0, top])
-st.plotly_chart(base_layout(fig, 470, "bright FLAIR volume, mL"), use_container_width=True,
-                config={"displayModeBar": False})
-
-word = {"rising": f'<span style="color:{OXBLOOD}"><b>rising</b></span>',
-        "falling": f'<span style="color:{INDIGO}"><b>falling</b></span>'}.get(verdict, f"<b>{verdict}</b>")
-st.markdown(f'<div class="verdict">With these choices: {word}, {trend["slope_per_year"]:+.2f} mL a '
-            f'year (95% {trend["lo"]:+.2f} to {trend["hi"]:+.2f}) over {trend["n"]} scans. '
-            f'A single scan-to-scan change would need to pass {mdc:.1f} mL to stand out.</div>',
-            unsafe_allow_html=True)
-st.caption("Shaded: the settling period, left out of the trend. Ochre rings: rougher scans "
-           "(1.5 T, thick slices, or unusual settings). Treatment lines are placed to the month. "
-           f"{DISCLAIMER} {CREDIT}")
-
-with st.expander("Water movement (ADC) in the same area"):
-    fa = go.Figure()
-    fa.add_trace(go.Scatter(x=shown["months_since_surgery"], y=shown["radc_roi"], mode="lines+markers",
-                            name="near the cavity", line=dict(color=INDIGO, width=2),
-                            marker=dict(size=8, color=INDIGO,
-                                        line=dict(color=np.where(shown["flagged"], OCHRE, INDIGO),
-                                                  width=np.where(shown["flagged"], 3, 0)))))
-    fa.add_trace(go.Scatter(x=shown["months_since_surgery"], y=shown["radc_mirror"], mode="lines+markers",
-                            name="healthy side", line=dict(color=INK_SOFT, width=1.2, dash="dash"),
-                            marker=dict(size=5, color=INK_SOFT)))
-    fa.add_hline(y=1.0, line=dict(color=RULE, width=1))
-    add_timeline(fa, settle_days, 1.16)
-    fa.update_yaxes(range=[0.9, 1.16])
-    st.plotly_chart(base_layout(fa, 340, "ADC relative to healthy tissue"), use_container_width=True,
-                    config={"displayModeBar": False})
-    st.markdown(f"ADC tends to drop where cells pack tightly. Near the cavity it sits about 4% above "
-                f"healthy tissue with no trend ({c4['slope_per_year']:+.3f} a year). "
-                "The two highest points are rougher 2026 scans.")
-
-# ---------- IV. checking our own work --------------------------------------------------------
-st.markdown('<p class="plate">Plate III · did it hold up</p>', unsafe_allow_html=True)
-st.header("Checking our own work")
-alt = sens[~sens["main"] & ~sens["group"].isin(["healthy side", "drop one scan"])].copy()
-alt["label"] = alt["group"] + ": " + alt["setting"]
-fs = go.Figure()
-fs.add_vrect(x0=main.lo, x1=main.hi, fillcolor=FOXING, line_width=0, layer="below")
-fs.add_vline(x=0, line=dict(color=INK, width=1))
-fs.add_vline(x=main.slope_per_year, line=dict(color=OXBLOOD, width=1, dash="dot"))
-for _, r in alt.iterrows():
-    color = OXBLOOD if r.verdict == "rising" else INK_SOFT
-    fs.add_trace(go.Scatter(x=[r.lo, r.hi], y=[r.label] * 2, mode="lines", showlegend=False,
-                            line=dict(color=color, width=2), hoverinfo="skip"))
-    fs.add_trace(go.Scatter(x=[r.slope_per_year], y=[r.label], mode="markers", showlegend=False,
-                            marker=dict(size=10, color=color),
-                            hovertemplate=f"{r.label}<br>{r.slope_per_year:+.2f} mL/yr "
-                                          f"({r.lo:+.2f} to {r.hi:+.2f}), {r.n_scans} scans<extra></extra>"))
-base_layout(fs, 330, "")
-fs.update_xaxes(title="trend, mL a year (dot) with its 95% interval")
-fs.update_yaxes(autorange="reversed", gridcolor=PARCHMENT)
-st.plotly_chart(fs, use_container_width=True, config={"displayModeBar": False})
-st.caption("Shaded band and dotted line: the main analysis's interval and slope. Red: still rising. Grey: the interval includes zero.")
-st.markdown(f"We redid the trend {len(alt)} ways, changing one choice each time. The slope stays "
-            f"between {alt.slope_per_year.min():+.1f} and {alt.slope_per_year.max():+.1f} mL a year. "
-            f"In {int((alt.verdict != 'rising').sum())} of them (grey) the interval widens to "
-            f"include zero. Dropping any one scan gives {c7['leave_one_out'][0]:+.1f} to "
-            f"{c7['leave_one_out'][1]:+.1f}. Shuffling the scan order 10,000 times gives a trend "
-            f"this steep {c7['shuffle_p']:.1%} of the time.")
-
-st.subheader("Controls: tests where the right answer is \"nothing happened\"")
+plain = {
+    "mirror region: volume": ("Healthy side reads near zero",
+                              "The same measurement on the mirror spot in the healthy half finds almost nothing: 0.45 mL at most."),
+    "mirror region: trend": ("Healthy side stays flat",
+                             "It doesn't. It creeps up at about a ninth of the rate near the cavity. Its overall brightness is flat, so the scans aren't simply getting brighter. It may be image processing, or real radiation change on the healthy side."),
+    "relative ADC on the healthy side": ("Healthy-side water movement stays normal",
+                                         "ADC on the healthy side sits at 1.00, as it should, with no trend."),
+    "shuffled scan order": ("Random orders give no trend",
+                            f"Shuffled orders centre on zero. The real order is steeper than {100 - c7['shuffle_p'] * 100:.0f}% of them."),
+}
+cards = []
 for nc in ks["negative_controls"]:
-    ok = nc["passed"]
-    chip = (f'<span class="chip" style="background:{VERDIGRIS}">passed</span>' if ok
-            else f'<span class="chip" style="background:{PLUM}">failed</span>')
-    st.markdown(f'<div class="card">{chip}<b>{nc["name"]}</b><br>{nc["observed"]}</div>',
-                unsafe_allow_html=True)
-st.markdown("The failed one matters. The healthy side reads near zero on every scan but creeps up "
-            "at about a ninth of the rate near the cavity. Its overall brightness is flat, so the "
-            "scans aren't simply getting brighter. It may be a change in image processing, or real "
-            "radiation change on the healthy side (see the papers below). We report it instead of "
-            "hiding it.")
+    title, body = plain.get(nc["name"], (nc["name"], nc["observed"]))
+    mark = (f'<span class="mark" style="background:{VERDIGRIS}">✓</span>' if nc["passed"]
+            else f'<span class="mark" style="background:{PLUM}">✗</span>')
+    cards.append(f'<div class="card"><h4>{mark}{title}</h4><p>{body}</p></div>')
+html('<h4 style="margin-top:1rem;font-size:1.2rem">Tests where the right answer is "nothing happened"</h4>'
+     f'<div class="grid g2">{"".join(cards)}</div>')
+html(f"Dropping any single scan gives {c7['leave_one_out'][0]:+.1f} to {c7['leave_one_out'][1]:+.1f} mL "
+     f"a year, so no one scan carries the result. Across the {len(alts)} alternatives, "
+     f"{n_rise} still find a rise and all slopes stay between {alts.slope_per_year.min():+.1f} and "
+     f"{alts.slope_per_year.max():+.1f}.")
 
-# ---------- V. the papers --------------------------------------------------------------------
-st.markdown('<p class="plate">Plate IV · what published work says</p>', unsafe_allow_html=True)
-st.header("What the papers say")
-n_ok = int(ev["verified"].sum())
-st.markdown(f"We checked {len(ev)} quotes from {ev.pmid.nunique()} PubMed papers. Each quote had "
-            f"to appear word for word in its abstract; {n_ok} of {len(ev)} did, and anything that "
-            "failed would have been dropped. The label is our reading, so you can disagree with it.")
-st.markdown('<div class="note">The papers changed how we read our own result. FLAIR can swing for '
-            'about 18 months after radiation, and Dan\'s radiation probably ended around mid-2024, '
-            'close to where our trend starts. So part of the rise may be the brain still settling '
-            'after radiation.</div>', unsafe_allow_html=True)
-LABEL = {"SUPPORT": VERDIGRIS, "PARTIAL": OCHRE, "REFUTE": PLUM, "NO_EVIDENCE": INK_SOFT}
-hyps = {h["id"]: h for h in ks["hypotheses"]}
-for hid in ["h2", "h3"]:
-    h = hyps.get(hid)
-    if not h:
+# ---------- what could explain it ------------------------------------------------------------
+plate("Plate IV · compare the explanations")
+st.header("What could explain it", anchor="why")
+html("Three explanations, side by side, with what points each way. None is confirmed, and they "
+     "can mix. The papers behind each point were checked word for word on PubMed.")
+html(f"""<div class="grid g3">
+<div class="card"><div class="num">explanation 1</div><h4>After-effects of treatment</h4>
+<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
+<li>FLAIR can swing for about 18 months after radiation ({pm('40814426')}). Radiation probably ended around mid-2024, near where our trend starts.</li>
+<li>Radiation change in white matter can keep growing for three years ({pm('39126664')}).</li>
+<li>ADC, which drops where cells pack tightly, hasn't moved.</li></ul>
+<p class="k">Would settle it: the radiation end date and type, and whether the next scans level off.</p></div>
+<div class="card"><div class="num">explanation 2</div><h4>The scans themselves</h4>
+<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
+<li>The healthy side creeps up too, about a ninth as fast.</li>
+<li>The data lab's own whole-brain numbers slope down, not up.</li></ul>
+<p><span class="chip" style="background:{PLUM}">against</span></p><ul>
+<li>Overall brightness is flat. Correcting each scan for it makes the rise a little steeper (+2.1 mL a year).</li></ul>
+<p class="k">Would settle it: the scanner and processing settings for each date.</p></div>
+<div class="card"><div class="num">explanation 3</div><h4>Tumor</h4>
+<p><span class="chip" style="background:{VERDIGRIS}">for</span></p><ul>
+<li>The rise holds in {n_rise} of {len(alts)} alternatives and against 10,000 shuffles.</li></ul>
+<p><span class="chip" style="background:{PLUM}">against</span></p><ul>
+<li>ADC is flat.</li><li>Every radiology report so far found no progression.</li>
+<li>The August 2026 FET PET showed no uptake.</li></ul>
+<p class="k">Would settle it: a radiologist's read, with perfusion imaging if they think it's needed.</p></div>
+</div>""")
+
+with st.expander(f"All {len(ev)} checked quotes from {ev.pmid.nunique()} papers"):
+    names = {h["id"]: h["statement"] for h in ks["hypotheses"]}
+    colors = {"SUPPORT": VERDIGRIS, "PARTIAL": OCHRE, "REFUTE": PLUM}
+    for hid in ("h2", "h3"):
+        st.markdown(f"**{names.get(hid, hid)}**")
+        for r in ev[ev.hypothesis == hid].itertuples():
+            html(f'<div class="card" style="animation:none"><span class="chip" style="background:'
+                 f'{colors.get(r.supports, INK_SOFT)}">{r.supports.lower()}</span><i>"{r.snippet}"</i>'
+                 f'<p>{r.our_reading}</p><p class="k">{pm(r.pmid)} · {r.year} · {r.title} · '
+                 f'{"verified word for word" if r.verified else "NOT verified"}</p></div>')
+    st.caption("The label is our own reading of each abstract. Method: docs/METHODS.md, "
+               "'Literature check'.")
+
+# ---------- questions ------------------------------------------------------------------------
+plate("Plate V · what we would ask")
+st.header("What we'd ask", anchor="ask")
+html("These go to the family through the organizers. Each one says what would settle it.")
+for title, rows in question_cards((ROOT / "docs/OPEN_QUESTIONS.md").read_text()):
+    if not title.lower().startswith("for "):
         continue
-    st.subheader(h["statement"])
-    st.caption(f"Status: {h['status']}")
-    for _, r in ev[ev.hypothesis == hid].iterrows():
-        chip = f'<span class="chip" style="background:{LABEL.get(r.supports, INK_SOFT)}">{r.supports.lower()}</span>'
-        tick = "verified" if r.verified else "NOT verified"
-        st.markdown(f'<div class="card">{chip}<q>{r.snippet}</q><br>{r.our_reading}<br>'
-                    f'<small><a href="https://pubmed.ncbi.nlm.nih.gov/{r.pmid}/" target="_blank">'
-                    f'PMID {r.pmid}</a> · {r.year} · {r.title} · {tick}</small></div>',
-                    unsafe_allow_html=True)
+    who = "his care team" if "care team" in title else "the data lab"
+    st.markdown(f"#### For {who}")
+    html("".join(
+        f'<div class="card"><div class="num">question {i}</div><h4>{inline_md(q)}</h4>'
+        f'<p>{inline_md(why)}.</p><p class="k">Would settle it: {inline_md(settle)}</p></div>'
+        for i, (q, why, settle) in enumerate(rows, 1)))
 
-# ---------- VI. the questions ----------------------------------------------------------------
-st.markdown('<p class="plate">Plate V · what we would ask</p>', unsafe_allow_html=True)
-st.header("Questions for the doctors and the data lab")
-oq = (ROOT / "docs/OPEN_QUESTIONS.md").read_text()
-oq = oq.split("## For the care team", 1)[1]
-st.markdown("#### For the care team" + oq.replace("## ", "#### "))
+# ---------- who this helps -------------------------------------------------------------------
+plate("Plate VI · why it's useful")
+st.header("Who this helps", anchor="helps")
+html("""<div class="grid g2">
+<div class="card"><h4>Dan and his family</h4><p>One clear question, with numbers and what would
+settle it, to bring to the next appointment. Dan has said he's had to make decisions on very little
+data; this turns his own scans into data.</p></div>
+<div class="card"><h4>His radiologists</h4><p>A measured trend across all 20 scans to set next to
+their reads, with its uncertainty, and the check that failed shown up front.</p></div>
+<div class="card"><h4>The data lab</h4><p>Two concrete questions about how their volumes are made,
+which matter for anyone using their viewer.</p></div>
+<div class="card"><h4>Other patients</h4><p>The same method runs on anyone's aligned scans with one
+command, and the code is open. More patients publishing data only helps if tools like this exist.</p></div>
+</div>""")
 
-# ---------- VII. how it works ----------------------------------------------------------------
-st.markdown('<p class="plate">Plate VI · how it works</p>', unsafe_allow_html=True)
-st.header("How it works")
-st.markdown(svg_img(ROOT / "assets/how-it-works.svg", "Five engraved figures: twenty scans, one "
-                    "grid, dividers measuring, a balance, and a small chart"), unsafe_allow_html=True)
-st.markdown("Every scan is lined up on one grid. Brightness is measured against healthy white "
-            "matter in the same scan, so a brighter machine doesn't look like more swelling. The "
-            "same measurement runs on the mirror-image spot in the healthy half, where nothing "
-            "should change. The trend uses a method that one odd scan can't drag around, and "
-            "it's judged against the smallest change the measurement can actually resolve.")
-with st.expander("Full method"):
+# ---------- how it works ---------------------------------------------------------------------
+plate("Plate VII · how it works")
+st.header("How it works", anchor="how")
+html(svg_img(ROOT / "assets/how-it-works.svg", "Five engraved figures: twenty scans, one grid, "
+             "dividers measuring, a balance, and a small chart"))
+html("""<div class="grid g3">
+<div class="card"><div class="num">1 · line up</div><p>All 20 scans sit on one grid, so the same
+spot means the same place in the brain every time.</p></div>
+<div class="card"><div class="num">2 · measure fairly</div><p>Brightness is judged against healthy
+white matter in the same scan. A brighter machine doesn't read as more swelling.</p></div>
+<div class="card"><div class="num">3 · trend with honest error</div><p>A slope that one odd scan
+can't drag around, judged against the smallest change the measurement can resolve.</p></div>
+</div>""")
+with st.expander("The full method"):
     st.markdown((ROOT / "docs/METHODS.md").read_text().split("\n", 1)[1])
 
 d1, d2, d3 = st.columns(3)
@@ -333,8 +303,8 @@ d1.download_button("Knowledge state (JSON)", KS_PATH.read_bytes(), "02_mri_trend
                    help="Every claim with its numbers, the controls, hypotheses, papers and open questions")
 d2.download_button("Per-scan table (CSV)", (RESULTS / "mri_trend_scans.csv").read_bytes(),
                    "mri_trend_scans.csv")
-d3.link_button("Code on GitHub", "https://github.com/DanielIbraev/open-tumor-board")
+d3.link_button("Code on GitHub", REPO)
 
-st.markdown(f'<div class="foot">{DISCLAIMER} {CREDIT}<br>Built at Sundai Hack 152 with Research '
-            'to the People. No scan images are shown or stored here; every number comes from '
-            'the analysis outputs in <code>results/</code> and <code>runs/</code>.</div>', unsafe_allow_html=True)
+html(f'<div class="foot">{DISCLAIMER} {CREDIT}<br>Made at Sundai Hack 152 with Research to the '
+     'People. No scan images are shown or stored here; every number comes from the analysis '
+     'outputs in <code>results/</code> and <code>runs/</code>.</div>')

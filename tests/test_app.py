@@ -1,36 +1,68 @@
-"""Smoke test for the demo page: it runs on the committed results/ alone and shows the main answer."""
+"""Tests for the demo page: it runs on the committed results/ alone, and its animated widgets
+show exactly the numbers the analysis wrote."""
 from __future__ import annotations
 
+import json
+import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app/streamlit_app.py"
+sys.path.insert(0, str(ROOT / "app"))
+import widgets  # noqa: E402
 
 testing = pytest.importorskip("streamlit.testing.v1")
-
-
-def _run():
-    at = testing.AppTest.from_file(str(APP), default_timeout=60)
-    at.run()
-    return at
+SCANS = pd.read_csv(ROOT / "results/mri_trend_scans.csv", comment="#")
+SENS = pd.read_csv(ROOT / "results/mri_trend_sensitivity.csv", comment="#")
+KS = json.loads((ROOT / "runs/02_mri_trend.ks.json").read_text())
 
 
 def test_page_runs_without_errors():
-    at = _run()
+    at = testing.AppTest.from_file(str(APP), default_timeout=90)
+    at.run()
     assert not at.exception
     text = " ".join(m.value for m in at.markdown)
     assert "Research prototype. Not medical advice." in text
     assert "Dan S. / openastrocytoma.com" in text
 
 
-def test_default_choices_reproduce_the_main_result():
-    at = _run()
-    verdict = next(m.value for m in at.markdown if "With these choices" in m.value)
-    assert "rising" in verdict and "+1.83 mL a year" in verdict and "over 12 scans" in verdict
+def test_explorer_matches_the_stored_sensitivity_table():
+    trends = widgets.payload(SCANS)["trends"]
+    expect = {"f18|180|0": ("cut-off", "1.8"), "f16|180|0": ("cut-off", "1.6"),
+              "f20|180|0": ("cut-off", "2.0"), "r30|180|0": ("region size", "30 mm"),
+              "r50|180|0": ("region size", "50 mm"), "f18|90|0": ("settling period", "90 days"),
+              "f18|240|0": ("settling period", "240 days"),
+              "f18|180|1": ("scan set", "with flagged scans"),
+              "fsc|180|0": ("drift check", "cut-off scaled to healthy side")}
+    for key, (group, setting) in expect.items():
+        row = SENS[(SENS.group == group) & (SENS.setting == setting)].iloc[0]
+        t = trends[key]
+        assert t["slope"] == pytest.approx(row.slope_per_year, abs=1e-3), key
+        assert t["lo"] == pytest.approx(row.lo, abs=1e-3) and t["hi"] == pytest.approx(row.hi, abs=1e-3)
+        assert t["n"] == row.n_scans and t["verdict"] == row.verdict
+
+
+def test_explorer_adc_matches_claim_c4():
+    c4 = next(c for c in KS["claims"] if c["id"] == "c4")["value"]
+    assert widgets.payload(SCANS)["trends"]["adc|180|0"]["slope"] == pytest.approx(c4["slope_per_year"], abs=1e-3)
+
+
+def test_checks_shuffle_matches_the_analysis():
+    c7 = next(c for c in KS["claims"] if c["id"] == "c7")["value"]
+    d = widgets.checks_payload(SCANS, SENS)
+    assert d["shuffle"]["p"] == pytest.approx(c7["shuffle_p"], abs=1e-4)
+    assert sum(d["shuffle"]["counts"]) == d["shuffle"]["n_perm"] == 10000
+    assert len(d["alts"]) == 8
+
+
+def test_widgets_inline_their_data():
+    assert "/*__DATA__*/null" not in widgets.explorer_html(SCANS)
+    assert "/*__DATA__*/null" not in widgets.checks_html(SCANS, SENS)
 
 
 def test_page_never_touches_private_data():
-    src = APP.read_text()
-    assert "data/private" not in src.replace("Never opens data/private/", "")
+    for f in (APP, ROOT / "app/widgets.py", ROOT / "app/explorer.html", ROOT / "app/checks.html"):
+        assert "data/private" not in f.read_text().replace("Never opens data/private/", ""), f
