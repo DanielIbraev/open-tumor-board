@@ -25,6 +25,10 @@ Water movement in the same area (ADC, which tends to drop where cells pack tight
 
 This doesn't say the tumor is growing. Bright FLAIR near a treated cavity can be swelling, scar, radiation damage or tumor, and this method can't tell which. It's a measured question for the radiologists, and the full wording is in [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).
 
+## What happens next
+
+The explanations predict different futures, so the coming scans can test them. If it's radiation after-effects, the rise should level off; if it's something that keeps going, it keeps rising. One more scan can't tell those apart (it picks right 54% of the time). About eight more, at Dan's usual pace of one every 8 weeks, can, with 90% confidence, around January 2028. We wrote that down before those scans exist. The plan, and how each open question would change it, is in [`docs/RESEARCH_PLAN.md`](docs/RESEARCH_PLAN.md).
+
 ## What the papers say
 
 We checked 12 quotes from 9 PubMed papers, each one confirmed word for word against its abstract ([`results/mri_trend_evidence.csv`](results/mri_trend_evidence.csv)). Two of them changed how we read our own result. In a series of low-grade gliomas, FLAIR swung for about 18 months after radiation before it settled (PMID 40814426), and RANO 2.0 measures change from the scan after radiation, not after surgery (PMID 37774317). Dan's radiation probably ended around mid-2024, close to where our trend starts, so part of the rise may be the brain still settling after radiation. Another paper found that photon radiation kept changing the untreated side of the brain for three years (PMID 39126664), which could explain our failed healthy-side check. The papers also back the method itself: following volume across the whole series, not comparing one scan with the last (PMID 34751786, 42430039). Both points went onto the list of questions for the care team.
@@ -68,7 +72,10 @@ The method caught two of our own mistakes on the way. The first version found a 
 - [x] Shuffle test, drift check and the sensitivity figure
 - [x] Literature check: 12 quotes from 9 papers, all verified ([`docs/METHODS.md`](docs/METHODS.md#literature-check-analyses02_mri_trendevidencepy))
 - [x] A demo page you can click through, with a live chart that recomputes the trend when you change a choice ([`app/streamlit_app.py`](app/streamlit_app.py))
-- [ ] Demo page hosted on Streamlit Community Cloud
+- [x] Demo page hosted on Streamlit Community Cloud (password, shared with reviewers)
+- [x] A written prediction for the next scans, and a research plan ([`docs/RESEARCH_PLAN.md`](docs/RESEARCH_PLAN.md))
+- [ ] Expert check of our region on two or three scans
+- [ ] Validation on public longitudinal glioma datasets
 
 <details>
 <summary>Words you'll run into</summary>
@@ -96,6 +103,7 @@ cp scripts/check_no_private.sh .git/hooks/pre-commit && chmod +x .git/hooks/pre-
 pytest -q
 python analyses/02_mri_trend/run.py      # under a minute; writes results/ and runs/
 python analyses/02_mri_trend/evidence.py # needs internet; rechecks every citation
+python analyses/02_mri_trend/forecast.py # what the next scans should show, and when we'll know
 python assets/src/make_art.py            # redraws the three plates
 streamlit run app/streamlit_app.py       # the demo page, from results/ only
 ```

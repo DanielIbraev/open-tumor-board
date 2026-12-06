@@ -141,6 +141,19 @@ Some questions found nothing we could use, and we report them as gaps. No paper 
 
 PubMed changes over time, so a search run later can return different records. The quotes are fixed in the script, and every rerun checks each one again.
 
+## Next scans (`analyses/02_mri_trend/forecast.py`)
+
+The two leading explanations predict different futures. Radiation after-effects should level off: published volumetric series see FLAIR changes settle about 1.5 years after radiation (PMID 40814426), and white-matter change after photon radiation can keep growing for about three years (PMID 39126664). A continuing process keeps rising. So we write down, before the scans exist, how long it takes to tell those two paths apart.
+
+- Both paths start at today's level: the trend line read at the latest scan (4 Nov 2026), 7.9 mL. One keeps rising at the measured +1.83 mL a year; the other stays flat.
+- Per-scan noise comes from the smallest real change: MDC95 = 1.96 × √2 × SD, so SD = 4.09 / 2.77 = 1.48 mL.
+- Scans arrive at the usual interval, the median gap between post-settling scans: 56 days.
+- After k scans, choosing whichever path sits closer to them is right with probability Φ(D / 2SD), where D is the root-sum-square of the gaps between the paths at those k scans (`otb.mri_trend.tell_apart`).
+
+Result (claim c9, `results/mri_trend_forecast.csv`): one more scan picks the right path 54% of the time, barely better than a coin. Six more scans reach 80%, eight reach 90%, which at this pace is around January 2028. If the true slope is at the slow end of its 95% range (+0.41) it takes 22 scans; at the fast end (+3.51), 5.
+
+Assumptions, each of which makes this an estimate of when rather than a promise: the noise stays the same, future scans stay on the matched 3 T protocol, the starting level is known, and the course follows one of the two simple paths rather than bending in between. The two flagged 2026 scans (8.2 and 9.8 mL) both sit above the line; if the data lab can match them to the usual protocol (open question 3), they count now instead of waiting.
+
 ## What this cannot answer
 
 - What the bright tissue is. FLAIR is bright in swelling, scarring, radiation change and tumor alike. We measure how much, not what.
@@ -156,7 +169,8 @@ pip install -r requirements.txt -r requirements-analyses.txt
 # place the files listed above in data/private/ (not included in this repo)
 python analyses/02_mri_trend/run.py
 python analyses/02_mri_trend/evidence.py   # needs internet; run after run.py
+python analyses/02_mri_trend/forecast.py   # no data needed; run last
 pytest -q
 ```
 
-Outputs land in `results/` (`mri_trend_scans.csv`, `mri_trend_summary.csv`, `mri_trend.png`, `mri_trend_evidence.csv`) and `runs/02_mri_trend.ks.json`. `run.py` rewrites the knowledge state from scratch, so rerun `evidence.py` after it. The run takes under a minute on a laptop.
+Outputs land in `results/` (`mri_trend_scans.csv`, `mri_trend_summary.csv`, `mri_trend.png`, `mri_trend_evidence.csv`, `mri_trend_forecast.csv`) and `runs/02_mri_trend.ks.json`. `run.py` rewrites the knowledge state from scratch, so rerun `evidence.py` and then `forecast.py` after it. The run takes under a minute on a laptop.

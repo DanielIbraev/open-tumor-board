@@ -83,3 +83,17 @@ def test_password_gate_when_a_password_is_set():
     at.button[0].click().run()
     assert not at.exception
     assert "In one minute" in [h.value for h in at.header]
+
+
+def test_forecast_chart_matches_the_forecast_table_and_claim_c9():
+    c9 = next(c for c in KS["claims"] if c["id"] == "c9")["value"]
+    fc = pd.read_csv(ROOT / "results/mri_trend_forecast.csv", comment="#")
+    d = widgets.forecast_payload(SCANS, fc, c9)
+    assert d["line"]["slope"] == pytest.approx(c9["slope_per_year"], abs=1e-3)
+    assert d["rows"][0]["acc"] == pytest.approx(c9["one_scan_accuracy"], abs=1e-3)
+    first_90 = next(r for r in d["rows"] if r["acc"] >= 0.9)
+    assert first_90["k"] == d["k90"] == c9["scans_for_90"] and first_90["month"] == c9["by_90"]
+    first_80 = next(r for r in d["rows"] if r["acc"] >= 0.8)
+    assert first_80["k"] == c9["scans_for_80"]
+    assert all(p["day"] >= 180 for p in d["points"]) and sum(p["flagged"] for p in d["points"]) == 3
+    assert "/*__DATA__*/null" not in widgets.forecast_html(SCANS, fc, c9)

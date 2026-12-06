@@ -14,4 +14,4 @@ drift check,cut-off scaled to healthy side,12,2.126,1.443,3.477,rising,False
 healthy side,"mirror, plain cut-off",12,0.196,0.05,0.308,rising,False
 healthy side,"mirror, scaled cut-off",12,0.222,0.054,0.388,rising,False
 drop one scan,each of 12 in turn,11,1.83,1.53,2.454,rising,False
-# Data: Dan S. / openastrocytoma.com
+# Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com

@@ -23,4 +23,4 @@ scan_set,measure,unit,n_scans,years,median,slope_per_year,slope_lo,slope_hi,smal
 "settled, all",fn_med_mirror,ratio,15,2.36,1.012,-0.006,-0.016,0.007,0.042,0.34,no trend found
 "settled, all",flair_ml_driftcorr,mL,15,2.36,5.44,2.234,1.596,3.046,4.293,1.23,rising
 "settled, all",mirror_ml_driftcorr,mL,15,2.36,0.143,0.109,0.035,0.229,0.157,1.63,rising
-# Data: Dan S. / openastrocytoma.com
+# Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com

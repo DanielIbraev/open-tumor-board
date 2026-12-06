@@ -378,6 +378,37 @@
         "A change confined to the brightest voxels (sharper images, small bright spots on the healthy side) would not show in the median and is not corrected."
       ],
       "provenance": []
+    },
+    {
+      "id": "c9",
+      "statement": "If the rise keeps going at +1.83 mL a year, it and a levelling-off can be told apart with 90% confidence after about 8 more scans at the usual 56-day interval (around January 2028). One more scan alone picks the right path 54% of the time.",
+      "value": {
+        "slope_per_year": 1.828,
+        "noise_sd_ml": 1.477,
+        "every_days": 56.0,
+        "level_today_ml": 7.931,
+        "today": "2026-11-04",
+        "scans_for_80": 6,
+        "scans_for_90": 8,
+        "by_90": "2028-01",
+        "one_scan_accuracy": 0.538,
+        "scans_for_90_slow_end": 22,
+        "scans_for_90_fast_end": 5
+      },
+      "method": "docs/METHODS.md, Next scans: two paths from today's level, Gaussian noise from the MDC.",
+      "caveats": [
+        "Assumes the noise is the same on future scans and scans stay on the 3 T protocol.",
+        "At the slow end of the 95% range the paths take far longer to separate.",
+        "Picks between two simple paths; a real course could bend in between."
+      ],
+      "provenance": [
+        {
+          "step": "forecast",
+          "at": "2026-12-06T20:08:26+00:00",
+          "detail": "analyses/02_mri_trend/forecast.py",
+          "status": "ok"
+        }
+      ]
     }
   ],
   "hypotheses": [
@@ -773,6 +804,19 @@
           "step": "esummary+efetch",
           "at": "2026-12-06T18:19:00+00:00",
           "detail": "PMID:41841145 snippet found",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "name": "next scans",
+      "summary": "Prediction written before the scans exist: about 8 more scans (to around January 2028) to tell a continuing rise from a levelling-off at 90%. Slow end of the range: 22 scans; fast end: 5.",
+      "provenance": [
+        {
+          "step": "forecast",
+          "at": "2026-12-06T20:08:26+00:00",
+          "detail": "analyses/02_mri_trend/forecast.py",
           "status": "ok"
         }
       ]

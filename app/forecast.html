@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin:0; background:#EFE6D2; color:#2B231C; font-family:'IM Fell English','Iowan Old Style',Palatino,'Palatino Linotype',Georgia,serif; }
+  h4 { font-size:19px; margin:6px 0 2px; font-weight:bold; }
+  p.sub { margin:0 0 6px; color:#5E5044; font-size:15.5px; line-height:1.4; max-width:860px; }
+  svg text { font-family:inherit; }
+  svg { display:block; max-width:860px; }
+  .tick { font-size:12px; fill:#5E5044; }
+  .lab { font-size:13.5px; fill:#2B231C; }
+  .note { font-size:13px; fill:#5E5044; font-style:italic; }
+  .scrub { max-width:860px; margin:10px 0 4px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .scrub label { font-variant:small-caps; letter-spacing:.1em; color:#5E5044; font-size:14px; }
+  input[type=range] { flex:1 1 220px; accent-color:#9B3A2E; }
+  .say { max-width:860px; font-size:16.5px; line-height:1.45; min-height:3em; margin:2px 0 8px; }
+  .say b { color:#9B3A2E; }
+  .move { transition:transform .55s cubic-bezier(.22,1,.36,1); }
+  .reveal { transform-box:fill-box; transform-origin:left center; transform:scaleX(0); }
+  .up { transform-box:fill-box; transform-origin:center bottom; transform:scaleY(0); }
+  .pop { opacity:0; }
+  .go .reveal { animation:grow 1.6s cubic-bezier(.22,1,.36,1) .3s forwards; }
+  .go .up { animation:up .7s cubic-bezier(.22,1,.36,1) forwards; }
+  .go .pop { animation:pop .5s cubic-bezier(.34,1.56,.64,1) forwards; }
+  @keyframes grow { to { transform:scaleX(1); } }
+  @keyframes up { to { transform:scaleY(1); } }
+  @keyframes pop { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .reveal, .up { transform:none; } .pop { opacity:1; } .go * { animation:none !important; } .move { transition:none; } }
+</style>
+</head>
+<body>
+<div id="app">
+<h4>Two possible futures</h4>
+<p class="sub">Dots are Dan's settled scans; ochre rings are rougher scans (other machines or settings) we left out of the trend. If it's radiation after-effects, the bright volume should level off (green). If something keeps going, it keeps rising (red). The shaded bands show how far one scan can wobble.</p>
+<svg id="chart" viewBox="0 0 720 330" width="100%" role="img" aria-label="Chart of FLAIR volume with two predicted paths"></svg>
+<div class="scrub"><label for="k">more scans</label><input id="k" type="range" min="1" max="12" step="1" value="1"></div>
+<p class="say" id="say"></p>
+<h4 style="margin-top:10px">How often the scans pick the right future</h4>
+<p class="sub">Each bar adds one more scan, about 8 weeks apart. The more scans, the more often the trend through them points the right way.</p>
+<svg id="bars" viewBox="0 0 720 230" width="100%" role="img" aria-label="Bar chart of accuracy after each additional scan"></svg>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mlabel = m => { const [y, mo] = m.split('-'); return `${MON[+mo - 1]} ${y}`; };
+const yr = d => 2023 + (361 + d) / 365.25;              // surgery: 28 Dec 2023
+const RED = '#9B3A2E', GREEN = '#4C7A5C', OCHRE = '#B5852A', INK = '#2B231C', SOFT = '#5E5044';
+const rows = D.rows.filter(r => r.k <= 12);
+const last = rows[rows.length - 1];
+
+// ---- chart ----
+const s = document.getElementById('chart'), L = 46, R = 704, T = 14, B = 290;
+const x0 = 2024.3, x1 = yr(last.day) + 0.12, ymax = 14;
+const x = d => L + (yr(d) - x0) / (x1 - x0) * (R - L);
+const y = v => B - v / ymax * (B - T);
+const lineAt = d => D.line.intercept + D.line.slope * d / 365.25;
+
+for (let v = 0; v <= ymax; v += 2) {
+  el('line', {x1: L, x2: R, y1: y(v), y2: y(v), stroke: '#D8C9A8', 'stroke-width': 1}, s);
+  el('text', {x: L - 8, y: y(v) + 4, class: 'tick', 'text-anchor': 'end'}, s).textContent = v;
+}
+el('text', {x: 12, y: (T + B) / 2, class: 'note', transform: `rotate(-90 12 ${(T + B) / 2})`, 'text-anchor': 'middle'}, s).textContent = 'bright FLAIR, mL';
+for (let Y = 2025; Y <= Math.floor(x1); Y++) {
+  const X = L + (Y - x0) / (x1 - x0) * (R - L);
+  el('line', {x1: X, x2: X, y1: B, y2: B + 5, stroke: INK}, s);
+  el('text', {x: X, y: B + 20, class: 'tick', 'text-anchor': 'middle'}, s).textContent = Y;
+}
+el('line', {x1: L, x2: R, y1: B, y2: B, stroke: INK}, s);
+
+// now
+el('line', {x1: x(D.today), x2: x(D.today), y1: T, y2: B, stroke: SOFT, 'stroke-dasharray': '2 4'}, s);
+el('text', {x: x(D.today) - 6, y: T + 12, class: 'note', 'text-anchor': 'end'}, s).textContent = 'now';
+
+// the past: trend line and dots
+const d0 = D.points[0].day;
+el('line', {x1: x(d0), y1: y(lineAt(d0)), x2: x(D.today), y2: y(lineAt(D.today)), stroke: INK, 'stroke-width': 1.6, opacity: .55}, s);
+D.points.forEach(p => {
+  if (p.flagged) el('circle', {cx: x(p.day), cy: y(p.ml), r: 5.5, fill: 'none', stroke: OCHRE, 'stroke-width': 2.2}, s);
+  else el('circle', {cx: x(p.day), cy: y(p.ml), r: 4.8, fill: INK}, s);
+});
+
+// the futures, revealed left to right
+const fut = el('g', {class: 'reveal'}, s);
+const xe = x(last.day), xn = x(D.today), b = D.band;
+const poly = (pts, a) => el('polygon', {points: pts.map(p => p.join(',')).join(' '), ...a}, fut);
+poly([[xn, y(D.level + b)], [xe, y(D.level + b)], [xe, y(D.level - b)], [xn, y(D.level - b)]], {fill: GREEN, opacity: .13});
+poly([[xn, y(D.level + b)], [xe, y(last.rising + b)], [xe, y(last.rising - b)], [xn, y(D.level - b)]], {fill: RED, opacity: .13});
+el('line', {x1: xn, x2: xe, y1: y(D.level), y2: y(D.level), stroke: GREEN, 'stroke-width': 2.4, 'stroke-dasharray': '7 5'}, fut);
+el('line', {x1: xn, x2: xe, y1: y(D.level), y2: y(last.rising), stroke: RED, 'stroke-width': 2.4, 'stroke-dasharray': '7 5'}, fut);
+el('text', {x: xe - 4, y: y(last.rising) + 22, class: 'lab', 'text-anchor': 'end', style: `fill:${RED}`}, fut).textContent = 'keeps rising';
+el('text', {x: xe - 4, y: y(D.level - b) + 16, class: 'lab', 'text-anchor': 'end', style: `fill:${GREEN}`}, fut).textContent = 'levels off';
+rows.forEach(r => el('line', {x1: x(r.day), x2: x(r.day), y1: B, y2: B - 6, stroke: SOFT}, fut));
+
+// when we'll know
+const k90 = rows.find(r => r.k === D.k90);
+if (k90) {
+  const g = el('g', {class: 'pop', style: 'animation-delay:1.7s'}, s);
+  el('line', {x1: x(k90.day), x2: x(k90.day), y1: T + 22, y2: B, stroke: INK, 'stroke-width': 1.2, 'stroke-dasharray': '1 3'}, g);
+  el('text', {x: x(k90.day) - 6, y: T + 30, class: 'lab', 'text-anchor': 'end', style: 'font-weight:bold'}, g).textContent = `90% sure by ${mlabel(k90.month)}`;
+  el('text', {x: x(k90.day) - 6, y: T + 46, class: 'note', 'text-anchor': 'end'}, g).textContent = `after ${D.k90} more scans`;
+}
+
+// the scrubber: the expected reading on each path at scan k
+const mk = el('g', {class: 'move'}, s);
+el('line', {x1: 0, x2: 0, y1: T + 52, y2: B, stroke: RED, 'stroke-width': 1, opacity: .5}, mk);
+const dR = el('circle', {cx: 0, cy: 0, r: 6, fill: '#EFE6D2', stroke: RED, 'stroke-width': 2.4, class: 'move'}, mk);
+const dG = el('circle', {cx: 0, cy: 0, r: 6, fill: '#EFE6D2', stroke: GREEN, 'stroke-width': 2.4}, mk);
+dG.setAttribute('cy', y(D.level));
+
+// ---- bars ----
+const sb = document.getElementById('bars'), bl = 46, br = 704, bt = 26, bb = 186, lo = 0.5;
+const by = a => bb - (a - lo) / (1 - lo) * (bb - bt), bw = (br - bl) / rows.length;
+[0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(a => {
+  el('text', {x: bl - 8, y: by(a) + 4, class: 'tick', 'text-anchor': 'end'}, sb).textContent = Math.round(a * 100) + '%';
+});
+[[0.8, '80%'], [0.9, '90%']].forEach(([a]) => el('line', {x1: bl, x2: br, y1: by(a), y2: by(a), stroke: INK, 'stroke-dasharray': '3 4', opacity: .5}, sb));
+el('line', {x1: bl, x2: br, y1: bb, y2: bb, stroke: INK}, sb);
+const barEls = rows.map((r, i) => {
+  const bar = el('rect', {x: bl + i * bw + 5, y: by(r.acc), width: bw - 10, height: bb - by(r.acc),
+    fill: r.acc >= 0.9 ? RED : SOFT, opacity: .55, class: 'up', style: `animation-delay:${0.05 * i}s`}, sb);
+  el('text', {x: bl + i * bw + bw / 2, y: bb + 17, class: 'tick', 'text-anchor': 'middle'}, sb).textContent = r.k;
+  el('title', {}, bar).textContent = `${r.k} more scan${r.k > 1 ? 's' : ''} (${mlabel(r.month)}): right ${Math.round(r.acc * 100)}% of the time`;
+  return bar;
+});
+el('text', {x: (bl + br) / 2, y: bb + 37, class: 'note', 'text-anchor': 'middle'}, sb).textContent = 'number of new scans from now';
+const first = rows[0];
+el('text', {x: bl + 6, y: bt - 8, class: 'note', 'text-anchor': 'start'}, sb).textContent = `one more scan: right ${Math.round(first.acc * 100)}% of the time, close to a coin flip`;
+
+// ---- wire up ----
+const say = document.getElementById('say'), input = document.getElementById('k');
+function show(k) {
+  const r = rows[k - 1];
+  mk.style.transform = `translate(${x(r.day)}px, 0px)`;
+  dR.style.transform = `translate(0px, ${y(r.rising)}px)`;
+  barEls.forEach((e, i) => e.setAttribute('opacity', i === k - 1 ? .95 : .45));
+  const gap = r.rising - D.level, pct = Math.round(r.acc * 100);
+  say.innerHTML = `After <b>${k}</b> more scan${k > 1 ? 's' : ''} (${mlabel(r.month)}), the two futures are ` +
+    `${gap.toFixed(1)} mL apart, while one scan can wobble by ±${D.band.toFixed(1)} mL. Looking at all the new ` +
+    `scans together picks the right future <b>${pct}%</b> of the time` +
+    (k === 1 ? '. One scan going up or down means very little.' : k >= D.k90 ? '. That is about as sure as a study would want.' : '.');
+}
+input.addEventListener('input', () => show(+input.value));
+show(1);
+
+// start when the widget scrolls into view
+const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('go'); io.unobserve(en.target); } }), {threshold: 0.25});
+document.querySelectorAll('svg').forEach(sv => io.observe(sv));
+(() => { const f = window.frameElement; if (!f) return;
+  const size = h => { f.style.height = h + 'px'; const box = f.closest('[data-testid="stElementContainer"]'); if (box) { box.style.height = h + 'px'; box.style.flex = '0 0 ' + h + 'px'; } };
+  const fit = () => size(Math.ceil(document.getElementById('app').getBoundingClientRect().height) + 12);
+  new ResizeObserver(fit).observe(document.getElementById('app')); fit(); setTimeout(fit, 400); setTimeout(fit, 1500); })();
+</script>
+</body>
+</html>

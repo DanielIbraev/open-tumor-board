@@ -109,3 +109,54 @@ def leave_one_out(days: np.ndarray, values: np.ndarray) -> dict[str, float]:
     s = np.array(slopes)
     return {"min": float(s.min()), "max": float(s.max()),
             "argmin": int(s.argmin()), "argmax": int(s.argmax()), "slopes": s}
+
+
+# ---- next scans: two paths and how long until they can be told apart --------------------------
+# docs/METHODS.md, "Next scans". Assumes Gaussian per-scan noise of known size, the trend's
+# starting level known, and scans at a steady interval. All three are simplifications, so the
+# answer is an estimate of when, not a promise.
+
+def noise_sd_from_mdc(mdc: float) -> float:
+    """Per-scan noise SD implied by the smallest real change: MDC95 = 1.96 * sqrt(2) * SD."""
+    return float(mdc / (Z95 * np.sqrt(2.0)))
+
+
+def trend_line(days: np.ndarray, values: np.ndarray) -> dict[str, float]:
+    """Theil-Sen slope (per year) and intercept, so the line can be read at any day."""
+    x = np.asarray(days, dtype=float) / 365.25
+    y = np.asarray(values, dtype=float)
+    ok = ~np.isnan(y)
+    res = stats.theilslopes(y[ok], x[ok], alpha=0.95)
+    return {"slope_per_year": float(res.slope), "intercept": float(res.intercept)}
+
+
+def line_at(line: dict[str, float], day: float) -> float:
+    return float(line["intercept"] + line["slope_per_year"] * day / 365.25)
+
+
+def tell_apart(slope_per_year: float, noise_sd: float, every_days: float,
+               n_max: int = 24) -> list[dict[str, float]]:
+    """For k = 1..n_max future scans: how far apart the two paths are, and how often picking
+    the path that fits the k scans better gets the right answer.
+
+    Path A keeps rising at `slope_per_year`; path B stays at today's level. Both start from
+    the same level today, so scan i sits `slope * i * every_days` apart on the two paths. With
+    Gaussian noise of known SD, choosing the closer path is right with probability
+    Phi(D / (2 * SD)), where D is the root-sum-square of those gaps.
+    """
+    out = []
+    gaps_sq = 0.0
+    for k in range(1, n_max + 1):
+        gap = slope_per_year * k * every_days / 365.25
+        gaps_sq += gap * gap
+        acc = float(stats.norm.cdf(np.sqrt(gaps_sq) / (2.0 * noise_sd))) if noise_sd > 0 else 1.0
+        out.append({"k": k, "days_ahead": k * every_days, "gap_ml": gap, "accuracy": acc})
+    return out
+
+
+def scans_needed(rows: list[dict[str, float]], target: float = 0.9) -> int | None:
+    """Fewest future scans at which `tell_apart` reaches `target` accuracy, or None."""
+    for r in rows:
+        if r["accuracy"] >= target:
+            return int(r["k"])
+    return None

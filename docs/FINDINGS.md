@@ -61,6 +61,10 @@ Is following the whole series the better method (h3)? Yes, so we mark it support
 
 We found nothing on how ADC behaves near a treated cavity over years, nothing on FLAIR drift across years of changing 3 T protocols, and almost nothing on grade 4 IDH-mutant astrocytoma in particular.
 
+## What happens next (c9)
+
+The explanations make different predictions, so the next scans can test them. Radiation after-effects should level off; a continuing process keeps rising. One more scan can't tell those apart: it picks the right one 54% of the time. At Dan's usual pace of a scan every 8 weeks, about eight more scans (around January 2028) tell them apart with 90% confidence, and six get to 80%. We wrote this down on 6 Dec 2026, before those scans exist, so it can be checked. The full plan, including how the open questions change it, is in [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md).
+
 ## What this does not say
 
 It doesn't say the tumor is growing. Bright FLAIR near a treated cavity is swelling, scarring, radiation change or tumor, and this method can't tell them apart. ADC, which tends to fall where cells pack tightly, hasn't moved. The reports call every scan stable, and the August 2026 FET PET showed no uptake. The rise is a measurement for the radiologists to look at, phrased as a question in `docs/OPEN_QUESTIONS.md`.

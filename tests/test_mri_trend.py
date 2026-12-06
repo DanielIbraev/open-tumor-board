@@ -74,3 +74,34 @@ def test_leave_one_out_flags_the_outlier():
     loo = mt.leave_one_out(days, y)
     assert loo["argmin"] == 9                     # dropping it flattens the slope most
     assert loo["min"] <= loo["max"]
+
+
+# ---- next scans -------------------------------------------------------------------------------
+from scipy import stats  # noqa: E402
+
+from otb.mri_trend import line_at, noise_sd_from_mdc, scans_needed, tell_apart, trend_line  # noqa: E402
+
+
+def test_noise_sd_inverts_the_mdc():
+    assert noise_sd_from_mdc(1.96 * np.sqrt(2) * 1.5) == pytest.approx(1.5)
+
+
+def test_trend_line_recovers_a_straight_line():
+    days = np.arange(0, 730, 60, dtype=float)
+    line = trend_line(days, 2.0 + 1.5 * days / 365.25)
+    assert line["slope_per_year"] == pytest.approx(1.5) and line_at(line, 365.25) == pytest.approx(3.5)
+
+
+def test_tell_apart_grows_with_more_scans_and_matches_the_formula():
+    rows = tell_apart(1.8, 1.5, 60, n_max=10)
+    acc = [r["accuracy"] for r in rows]
+    assert all(b > a for a, b in zip(acc, acc[1:]))
+    gaps = [1.8 * i * 60 / 365.25 for i in range(1, 4)]
+    expect = stats.norm.cdf(np.sqrt(sum(g * g for g in gaps)) / 3.0)
+    assert rows[2]["accuracy"] == pytest.approx(expect)
+
+
+def test_no_rise_means_the_paths_never_separate():
+    rows = tell_apart(0.0, 1.5, 60, n_max=5)
+    assert all(r["accuracy"] == pytest.approx(0.5) for r in rows)
+    assert scans_needed(rows) is None

@@ -84,7 +84,9 @@ abbr {{ text-decoration: underline dotted {INK_SOFT}; cursor: help; }}
 
 
 @st.cache_data
-def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+def load(version: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    """The analysis outputs. `version` is the newest file time, so rerunning the analysis
+    refreshes the page without a restart."""
     scans = pd.read_csv(RESULTS / "mri_trend_scans.csv", comment="#")
     sens = pd.read_csv(RESULTS / "mri_trend_sensitivity.csv", comment="#")
     ev = pd.read_csv(RESULTS / "mri_trend_evidence.csv", comment="#", dtype={"pmid": str})
@@ -104,6 +106,12 @@ def explorer(scans: pd.DataFrame, version: float) -> str:
 @st.cache_data
 def checks(scans: pd.DataFrame, sens: pd.DataFrame, version: float) -> str:
     return widgets.checks_html(scans, sens)
+
+
+@st.cache_data
+def forecast(scans: pd.DataFrame, version: float) -> str:
+    fc = pd.read_csv(RESULTS / "mri_trend_forecast.csv", comment="#")
+    return widgets.forecast_html(scans, fc, claims["c9"]["value"])
 
 
 def frame(src: str, fallback_height: int) -> None:
@@ -149,9 +157,11 @@ def inline_md(s: str) -> str:
     return re.sub(r"PMID (\d+)", lambda m: pm(m.group(1)), s)
 
 
-scans, sens, ev, ks = load()
+OUTPUTS = [RESULTS / "mri_trend_scans.csv", RESULTS / "mri_trend_sensitivity.csv",
+           RESULTS / "mri_trend_evidence.csv", RESULTS / "mri_trend_forecast.csv", KS_PATH]
+scans, sens, ev, ks = load(max(p.stat().st_mtime for p in OUTPUTS))
 claims = {c["id"]: c for c in ks["claims"]}
-c2, c7 = claims["c2"]["value"], claims["c7"]["value"]
+c2, c7, c9 = claims["c2"]["value"], claims["c7"]["value"], claims["c9"]["value"]
 alts = sens[~sens["main"] & ~sens["group"].isin(["healthy side", "drop one scan"])]
 n_rise = int((alts["verdict"] == "rising").sum())
 
@@ -193,7 +203,8 @@ with st.sidebar:
     st.markdown("**On this page**")
     for anchor, name in [("minute", "In one minute"), ("stable", "Why the reports say stable"),
                          ("real", "Is the rise real?"), ("why", "What could explain it"),
-                         ("ask", "What we'd ask"), ("helps", "Who this helps"), ("how", "How it works"),
+                         ("ask", "What we'd ask"), ("next", "What happens next"),
+                         ("helps", "Who this helps"), ("how", "How it works"),
                          ("words", "Words used on this page")]:
         st.markdown(f"[{name}](#{anchor})")
     st.caption(f"{DISCLAIMER} {CREDIT}")
@@ -320,8 +331,66 @@ for title, rows in question_cards((ROOT / "docs/OPEN_QUESTIONS.md").read_text())
         f'<p>{inline_md(why)}.</p><p class="k">Would settle it: {inline_md(settle)}</p></div>'
         for i, (q, why, settle) in enumerate(rows, 1)))
 
+# ---------- what happens next ----------------------------------------------------------------
+plate("Plate VI · what happens next")
+st.header("What happens next", anchor="next")
+html("The three explanations predict different futures, so Dan's next scans will test them. We "
+     "wrote down what to expect before those scans exist, so nobody can bend the story afterwards.")
+frame(forecast(scans, stamp("forecast.html")), 900)
+st.caption(f"From `results/mri_trend_forecast.csv` and claim c9, made by "
+           f"`analyses/02_mri_trend/forecast.py`. If the true rise is at the slow end of its range, it "
+           f"takes about {c9['scans_for_90_slow_end']} scans; at the fast end, "
+           f"{c9['scans_for_90_fast_end']}. {DISCLAIMER} {CREDIT}")
+
+st.markdown("#### What each answer would change")
+html("Each answer to the questions above moves the plan one way or another.")
+NEXT = [
+    ("When did radiation end, and was it photon or proton?",
+     "If it ended around mid-2024, the trend starts near the scan doctors use as the new baseline, "
+     "and the after-effects window closes around mid-2027. Photon radiation can change the healthy "
+     "side for three years, which would explain our failed check.",
+     "Rerun with the exact date. One command."),
+    ("Can the two 2026 scans be matched to the others?",
+     f"Both already sit above the line ({c9['level_today_ml']:.1f} mL is the line's level now). "
+     "If they can be used, two points join the trend today instead of in four months.",
+     "The fastest way to more certainty."),
+    ("Did the scanner settings or processing change?",
+     "If yes, we correct for it and see if the rise shrinks. If no, the scans explanation loses "
+     "ground.",
+     "A table of settings per date from the data lab."),
+    ("Does an expert outline match ours?",
+     "If it agrees on two or three scans, the measurement is checked on Dan's own images. If not, "
+     "we fix the region and rerun.",
+     "Two or three outlines from a neuroradiologist."),
+    ("Would his radiologist want perfusion imaging?",
+     "That's their call. Perfusion is the usual tool for telling treatment change from "
+     "tumor. We hand them a measured trend to look at.",
+     "Their judgment."),
+]
+html('<div class="grid g2">' + "".join(
+    f'<div class="card"><div class="num">if we learn</div><h4>{q}</h4><p>{a}</p>'
+    f'<p class="k">{k}</p></div>' for q, a, k in NEXT) + "</div>")
+
+st.markdown("#### What it becomes")
+html("""<div class="grid g3">
+<div class="card"><div class="num">step 1 · first 2 months</div><h4>Know the ruler's error</h4>
+<p>A neuroradiologist outlines the bright area on a few of Dan's scans, and we compare. We also
+measure how much the number moves when nothing changed, on public scans taken close together.</p></div>
+<div class="card"><div class="num">step 2 · months 2 to 5</div><h4>Test it where the answer is known</h4>
+<p>Run the same code on public sets of brain-tumor scans where experts already judged what happened:
+LUMIERE (91 patients) and UCSF-ALPTDG (298 patients). Does a slow rise with flat ADC mean
+something different in people whose change turned out to be treatment, not tumor?</p></div>
+<div class="card"><div class="num">step 3 · ongoing</div><h4>Keep Dan's tracker running</h4>
+<p>Each new scan goes in and the forecast updates. In early 2028 we check whether our prediction
+came true, and publish either way.</p></div>
+</div>""")
+html(f'<p>That becomes two papers: a case report on Dan\'s scans, and a short methods paper on '
+     f'tracking slow change across scans from different machines. The full plan, with the standards '
+     f'it follows, is in <a href="{REPO}/blob/main/docs/RESEARCH_PLAN.md" target="_blank">'
+     f'docs/RESEARCH_PLAN.md</a>.</p>')
+
 # ---------- who this helps -------------------------------------------------------------------
-plate("Plate VI · why it's useful")
+plate("Plate VII · why it's useful")
 st.header("Who this helps", anchor="helps")
 html("""<div class="grid g2">
 <div class="card"><h4>Dan and his family</h4><p>One clear question, with numbers and what would
@@ -336,7 +405,7 @@ command, and the code is open. More patients publishing data only helps if tools
 </div>""")
 
 # ---------- how it works ---------------------------------------------------------------------
-plate("Plate VII · how it works")
+plate("Plate VIII · how it works")
 st.header("How it works", anchor="how")
 html(svg_img(ROOT / "assets/how-it-works.svg", "Five engraved figures: twenty scans, one grid, "
              "dividers measuring, a balance, and a small chart"))
@@ -397,6 +466,10 @@ GLOSSARY = [
                     "healthy side too, part of what it finds may be the scans themselves."),
         ("Drop one scan", "Remove each scan in turn and redo the trend. It stays between +1.5 and "
                           "+2.5, so no single scan carries the result."),
+        ("Prediction", "Saying what the next scans should show before they exist. The date it went "
+                       "into the code history proves we didn't change it afterwards."),
+        ("Coin flip", "One new scan picks the right future only about 54% of the time, barely better "
+                      "than guessing. About 8 scans together get to 90%."),
     ]),
     ("The medicine and the research", [
         ("Radiation after-effects", "Radiation can make treated tissue swell and look bright on "
@@ -404,11 +477,13 @@ GLOSSARY = [
         ("RANO", "The standard rules doctors use to decide whether a brain tumor has grown."),
         ("PubMed and PMID", "PubMed is the main library of medical research; a PMID is a paper's "
                             "number there. We checked every quote word for word."),
+        ("Validation", "Testing a method on cases where the answer is already known, to see how "
+                       "often it's right."),
         ("Reproducible", "Anyone can run one command and get the same numbers. There's no machine "
                          "learning here, only plain statistics, so every step can be checked."),
     ]),
 ]
-plate("Plate VIII · plain words")
+plate("Plate IX · plain words")
 st.header("Words used on this page", anchor="words")
 html("<p>Every term on the page, in one or two sentences.</p>")
 for group, items in GLOSSARY:

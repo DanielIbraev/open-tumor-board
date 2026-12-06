@@ -19,4 +19,4 @@ days_since_surgery,months_since_surgery,pre_resection,flagged,flags,in_trend,in_
 873,28.7,False,False,,True,True,12.141,6.772,3.721,4.449,0.446,0.081,1.05,1.826,0.996,5.09,8.05,6.314,6.934,0.282,0.642,0.981,0.983,1.756,7.58,0.744
 956,31.4,False,True,petmr_fatsat_flair;adc_from_dti,True,False,14.149,8.182,5.054,2.798,0.135,0.032,1.075,1.999,1.021,7.85,12.18,7.811,8.183,0.099,0.188,1.045,0.999,1.785,8.453,0.163
 1042,34.2,False,True,field_1p5T;postcontrast_fatsat_flair,True,False,16.272,9.821,6.632,1.528,0.295,0.094,1.072,1.821,1.006,10.8,17.74,9.39,9.821,0.287,0.295,1.04,1.027,1.836,9.148,0.242
-# Data: Dan S. / openastrocytoma.com
+# Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com

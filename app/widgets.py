@@ -125,3 +125,30 @@ def checks_payload(scans: pd.DataFrame, sens: pd.DataFrame, n_perm: int = 10000,
 def checks_html(scans: pd.DataFrame, sens: pd.DataFrame) -> str:
     """The robustness strip and the shuffle histogram with their data inlined."""
     return _fill("checks.html", checks_payload(scans, sens))
+
+
+def forecast_payload(scans: pd.DataFrame, fc: pd.DataFrame, c9: dict) -> dict:
+    """The next-scans chart: the settled scans, the trend line through the clean ones, and the two
+    paths from results/mri_trend_forecast.csv. Accuracy and dates come from that table and claim c9,
+    so the chart can't drift from analyses/02_mri_trend/forecast.py."""
+    post = scans[~scans["pre_resection"] & (scans["days_since_surgery"] >= mt.SETTLE_DAYS)]
+    clean = post[post["in_trend_unflagged"]]
+    line = mt.trend_line(clean["days_since_surgery"].to_numpy(float),
+                         clean["flair_ml_t1.8"].to_numpy(float))
+    return {
+        "points": [{"day": int(d), "ml": _num(v), "flagged": bool(f)}
+                   for d, v, f in zip(post["days_since_surgery"], post["flair_ml_t1.8"], post["flagged"])],
+        "line": {"slope": _num(line["slope_per_year"]), "intercept": _num(line["intercept"])},
+        "today": int(post["days_since_surgery"].max()),
+        "level": _num(c9["level_today_ml"]), "band": _num(float(fc["one_scan_range_ml"].iloc[0])),
+        "rows": [{"k": int(r.scans_ahead), "day": int(r.days_since_surgery), "month": r.month,
+                  "rising": _num(r.if_rising_ml), "acc": _num(r.chance_right_main)}
+                 for r in fc.itertuples()],
+        "k80": c9["scans_for_80"], "k90": c9["scans_for_90"], "by90": c9["by_90"],
+        "slow90": c9["scans_for_90_slow_end"], "fast90": c9["scans_for_90_fast_end"],
+    }
+
+
+def forecast_html(scans: pd.DataFrame, fc: pd.DataFrame, c9: dict) -> str:
+    """The next-scans chart with its data inlined."""
+    return _fill("forecast.html", forecast_payload(scans, fc, c9))

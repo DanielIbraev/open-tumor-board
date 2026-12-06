@@ -40,7 +40,7 @@ def write_result(df: pd.DataFrame, name: str, credit: bool = True) -> Path:
     df.to_csv(p, index=False)
     if credit:
         with open(p, "a") as fh:
-            fh.write("# Data: Dan S. / openastrocytoma.com\n")
+            fh.write("# Research prototype. Not medical advice. Data: Dan S. / openastrocytoma.com\n")
     return p
 
 
