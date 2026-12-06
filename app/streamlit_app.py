@@ -10,6 +10,8 @@ Run:  streamlit run app/streamlit_app.py
 from __future__ import annotations
 
 import base64
+import hmac
+import os
 import json
 import re
 import sys
@@ -36,13 +38,19 @@ OXBLOOD, INDIGO, OCHRE, VERDIGRIS, PLUM = "#9B3A2E", "#2F4868", "#B5852A", "#4C7
 SERIF = "'IM Fell English', 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif"
 
 st.set_page_config(page_title="open-tumor-board · Dan's MRI trend", page_icon="🧠",
-                   layout="centered", initial_sidebar_state="collapsed")
+                   layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown(f"""
 <style>
 html, body, [class*="css"], .stMarkdown, .stCaption, h1, h2, h3, h4, p, li, td, th, label,
 button, summary {{ font-family: {SERIF} !important; }}
 .stMarkdown p, .stMarkdown li {{ font-size: 1.08rem; line-height: 1.6; }}
+/* page width: wide enough for the charts, with even margins; prose kept to a readable line length */
+.block-container, [data-testid="stMainBlockContainer"] {{ max-width: 1180px !important; margin: 0 auto;
+  padding: 2.4rem 2.5rem 3rem !important; }}
+@media (max-width: 700px) {{ .block-container, [data-testid="stMainBlockContainer"] {{ padding: 1.6rem 1rem 2.5rem !important; }} }}
+.stMarkdown > div > p, .lede, .note {{ max-width: 50rem; }}
+.card p {{ max-width: none; }}
 h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; margin-top: 2.6rem; }}
 .plate {{ font-variant: small-caps; letter-spacing: .18em; color: {INK_SOFT}; font-size: .85rem; margin: 2.2rem 0 -.9rem; }}
 .lede {{ font-size: 1.3rem !important; line-height: 1.5 !important; margin: .6rem 0 1rem; }}
@@ -98,6 +106,15 @@ def checks(scans: pd.DataFrame, sens: pd.DataFrame, version: float) -> str:
     return widgets.checks_html(scans, sens)
 
 
+def frame(src: str, fallback_height: int) -> None:
+    """Show one of our own widgets (built from results/, never user input). st.iframe sizes it to
+    its content; older Streamlit falls back to components.html at a fixed height."""
+    if hasattr(st, "iframe"):
+        st.iframe(src, height="content")
+    else:
+        components.html(src, height=fallback_height, scrolling=False)
+
+
 def svg_img(path: Path, alt: str) -> str:
     """Embed an SVG as an <img> so its own CSS and SMIL animations run."""
     b64 = base64.b64encode(path.read_bytes()).decode()
@@ -138,6 +155,40 @@ c2, c7 = claims["c2"]["value"], claims["c7"]["value"]
 alts = sens[~sens["main"] & ~sens["group"].isin(["healthy side", "drop one scan"])]
 n_rise = int((alts["verdict"] == "rising").sum())
 
+# ---------- optional password ------------------------------------------------------------------
+# Off unless a password is set: `password = "..."` in the Streamlit Cloud app's Secrets, or the
+# OTB_PASSWORD environment variable locally. The password never goes in the repo.
+def demo_password() -> str | None:
+    try:
+        if "password" in st.secrets:
+            return str(st.secrets["password"])
+    except Exception:  # no secrets file at all
+        pass
+    return os.environ.get("OTB_PASSWORD") or None
+
+
+def gate(password: str) -> None:
+    """Stop the page until the right password is entered (kept for this browser session)."""
+    if st.session_state.get("unlocked"):
+        return
+    html('<p class="plate">Sundai Hack 152 · open-tumor-board</p>')
+    st.markdown("## Dan's MRI trend")
+    st.markdown("This page is shared for review. Enter the password you were given.")
+    with st.form("unlock"):
+        given = st.text_input("Password", type="password")
+        if st.form_submit_button("Open"):
+            if hmac.compare_digest(given.encode(), password.encode()):
+                st.session_state.unlocked = True
+                st.rerun()
+            st.error("That password doesn't match.")
+    html(f'<div class="foot">{DISCLAIMER} {CREDIT}</div>')
+    st.stop()
+
+
+_pw = demo_password()
+if _pw:
+    gate(_pw)
+
 with st.sidebar:
     st.markdown("**On this page**")
     for anchor, name in [("minute", "In one minute"), ("stable", "Why the reports say stable"),
@@ -145,6 +196,7 @@ with st.sidebar:
                          ("ask", "What we'd ask"), ("helps", "Who this helps"), ("how", "How it works")]:
         st.markdown(f"[{name}](#{anchor})")
     st.caption(f"{DISCLAIMER} {CREDIT}")
+
 
 # ---------- opening --------------------------------------------------------------------------
 html(svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
@@ -178,7 +230,7 @@ st.header("Why every report says stable", anchor="stable")
 html("Bright tissue on <abbr title='a common MRI setting where swelling, scarring and tumor all "
      "look bright'>FLAIR</abbr> near the cavity left by surgery, on every scan. Click through the "
      "three steps.")
-components.html(explorer(scans, stamp("explorer.html")), height=1010, scrolling=False)
+frame(explorer(scans, stamp("explorer.html")), 1010)
 st.caption(f"Every number here comes from `results/mri_trend_scans.csv`, computed with the "
            f"analysis's own code. {DISCLAIMER} {CREDIT}")
 
@@ -187,7 +239,7 @@ plate("Plate III · trying to break it")
 st.header("Is the rise real?", anchor="real")
 html("We tried to make it go away, four ways. It mostly survived. One check failed, and we "
      "report it.")
-components.html(checks(scans, sens, stamp("checks.html")), height=730, scrolling=False)
+frame(checks(scans, sens, stamp("checks.html")), 730)
 
 plain = {
     "mirror region: volume": ("Healthy side reads near zero",

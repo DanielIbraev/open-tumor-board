@@ -34,7 +34,7 @@
   .pill:disabled { opacity:.35; cursor:default; }
   #controls, #notes { overflow:hidden; transition:max-height .6s cubic-bezier(.22,1,.36,1), opacity .45s, margin .6s; }
   #controls { max-height:0; opacity:0; margin:0; border-bottom:1px solid var(--rule); }
-  #controls.open { max-height:300px; opacity:1; margin:0 0 10px; padding-bottom:6px; }
+  #controls.open { max-height:640px; opacity:1; margin:0 0 10px; padding-bottom:6px; }
   #notes { max-height:320px; opacity:1; border-top:1px solid var(--rule); padding-top:8px; font-size:16px; line-height:1.5; }
   #notes.hide { max-height:0; opacity:0; padding-top:0; border-top-color:transparent; }
   #notes dl { display:grid; grid-template-columns:150px 1fr; gap:6px 14px; margin:6px 0; }
@@ -45,7 +45,27 @@
   .pairnav { display:none; gap:6px; align-items:center; margin:4px 2px; font-size:14.5px; color:var(--soft); }
   .pairnav.show { display:flex; }
   .pairnav button { font:inherit; font-size:14px; padding:3px 10px; border:1px solid var(--rule); background:transparent; border-radius:3px; cursor:pointer; color:var(--ink); }
-  @media (max-width:560px) { .row .lab { width:100%; } .steps button { font-size:13px; } }
+
+  /* narrow: one column, reading order set with `order` */
+  #app { display:flex; flex-direction:column; }
+  .side, .main { display:contents; }
+  .steps { order:1; } #lede { order:2; } #controls { order:3; } #why { order:4; } #chart { order:5; }
+  #legend { order:6; } .pairnav { order:7; } #say { order:8; } #meter { order:9; } #notes { order:10; }
+  /* wide: chart on the left, words and controls on the right */
+  @media (min-width:900px) {
+    #app { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr); column-gap:30px; align-items:start; }
+    .steps { grid-column:1 / -1; }
+    .side, .main { display:block; }
+    .side { grid-column:2; grid-row:2; }
+    .main { grid-column:1; grid-row:2; }
+    #controls.open { max-height:560px; }
+    #notes { max-height:640px; }
+    #notes dl { grid-template-columns:1fr; gap:2px; }
+    #notes dd { margin-bottom:6px; }
+    #say { font-size:20px; }
+    .row .lab { width:100%; margin-top:4px; font-size:13.5px; font-variant:small-caps; letter-spacing:.06em; }
+  }
+  @media (max-width:560px) { .row .lab { width:100%; } .steps button { font-size:13px; } #notes dl { grid-template-columns:1fr; gap:2px; } #notes dd { margin-bottom:6px; } }
 </style>
 </head>
 <body>
@@ -55,6 +75,7 @@
     <button data-step="2"><b>2</b>All the scans together</button>
     <button data-step="3"><b>3</b>Change our choices</button>
   </div>
+  <div class="side">
   <p id="lede"></p>
   <div id="controls">
     <div class="row"><span class="lab">What to measure</span>
@@ -82,6 +103,10 @@
   </div>
 
   <p id="why"></p>
+  <div id="say"></div>
+  <div id="notes"></div>
+  </div>
+  <div class="main">
   <svg id="chart" viewBox="0 0 720 360" width="100%" role="img" aria-label="Bright FLAIR volume near the cavity over time">
     <defs>
       <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -111,11 +136,10 @@
     <button id="next" aria-label="next pair">›</button>
     <span id="pairCount"></span>
   </div>
-  <div id="say"></div>
   <svg id="meter" viewBox="0 0 720 96" width="100%" aria-hidden="true">
     <g id="mPair"></g><g id="mBars"></g><g id="mSlope"></g>
   </svg>
-  <div id="notes"></div>
+  </div>
 </div>
 <script>
 const D = /*__DATA__*/null;
@@ -436,6 +460,15 @@ el('defs', {}, $('meter')).appendChild(pm);
 
 treatments();
 go();
+// ---- size the Streamlit frame to the content ----
+// st.iframe's own sizing can stick at the tallest moment of an animation, because a frame never
+// reports less than its own height. Setting the exact height after each change lets it shrink back.
+(() => { const f = window.frameElement; if (!f) return;
+  const size = h => { f.style.height = h + 'px'; const box = f.closest('[data-testid="stElementContainer"]');
+    if (box) { box.style.height = h + 'px'; box.style.flex = '0 0 ' + h + 'px'; } };
+  const fit = () => size(Math.ceil(document.getElementById('app').getBoundingClientRect().height) + 12);
+  new ResizeObserver(fit).observe(document.getElementById('app'));
+  fit(); setTimeout(fit, 400); setTimeout(fit, 1500); })();
 </script>
 </body>
 </html>

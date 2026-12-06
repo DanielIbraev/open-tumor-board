@@ -7,6 +7,7 @@
   h4 { font-size:19px; margin:6px 0 2px; font-weight:bold; }
   p.sub { margin:0 0 6px; color:#5E5044; font-size:15.5px; line-height:1.4; }
   svg text { font-family:inherit; }
+  svg { display:block; max-width:860px; }
   .tick { font-size:12px; fill:#5E5044; }
   .lab { font-size:13.5px; fill:#2B231C; }
   .note { font-size:13px; fill:#5E5044; font-style:italic; }
@@ -87,6 +88,10 @@ const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
 // start when the widget scrolls into view
 const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('go'); io.unobserve(en.target); } }), {threshold: 0.25});
 document.querySelectorAll('svg').forEach(sv => io.observe(sv));
+(() => { const f = window.frameElement; if (!f) return;
+  const size = h => { f.style.height = h + 'px'; const box = f.closest('[data-testid="stElementContainer"]'); if (box) { box.style.height = h + 'px'; box.style.flex = '0 0 ' + h + 'px'; } };
+  const fit = () => size(Math.ceil(document.body.getBoundingClientRect().height) + 12);
+  new ResizeObserver(fit).observe(document.body); fit(); setTimeout(fit, 400); setTimeout(fit, 1500); })();
 </script>
 </body>
 </html>

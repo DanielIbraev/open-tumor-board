@@ -66,3 +66,20 @@ def test_widgets_inline_their_data():
 def test_page_never_touches_private_data():
     for f in (APP, ROOT / "app/widgets.py", ROOT / "app/explorer.html", ROOT / "app/checks.html"):
         assert "data/private" not in f.read_text().replace("Never opens data/private/", ""), f
+
+
+def test_password_gate_when_a_password_is_set():
+    at = testing.AppTest.from_file(str(APP), default_timeout=90)
+    at.secrets["password"] = "test-only-gate"
+    at.run()
+    assert not at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert "Research prototype. Not medical advice." in text
+    assert not at.header and "In one minute" not in text
+    at.text_input[0].input("wrong")
+    at.button[0].click().run()
+    assert at.error and not at.header
+    at.text_input[0].input("test-only-gate")
+    at.button[0].click().run()
+    assert not at.exception
+    assert "In one minute" in [h.value for h in at.header]
