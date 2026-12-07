@@ -414,8 +414,9 @@ function build(S, D, intro) {
     const inst = new THREE.InstancedMesh(sph, new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, L.pts.length));
     inst.count = L.pts.length;
     const col = new THREE.Color();
-    lane.dots = L.pts.map((p, j) => { inst.setColorAt(j, col.setHex(p.used ? hex(p.c) : mix(hex(p.c), 0.45)));
-      return { x: X(p.d), y0: Y(mainAt.has(p.d) ? mainAt.get(p.d) : p.v), y1: Y(p.v), r: p.used ? 0.055 : 0.04 }; });
+    lane.dots = L.pts.map((p, j) => { const made = p.s === 'what-if';            // the made-up scan stands out, as in Basic
+      inst.setColorAt(j, col.setHex(p.used || made ? hex(p.c) : mix(hex(p.c), 0.45)));
+      return { x: X(p.d), y0: Y(mainAt.has(p.d) ? mainAt.get(p.d) : p.v), y1: Y(p.v), r: made ? 0.085 : p.used ? 0.055 : 0.04 }; });
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.userData = lane; world.add(inst); S.pick.push(inst); lane.inst = inst;
     // stems to the floor and the lane's floor rule, also one draw call

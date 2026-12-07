@@ -199,6 +199,7 @@ def test_animated_chart_gets_the_same_numbers_and_follows_clicks():
     at = testing.AppTest.from_file(str(APP), default_timeout=120)
     at.run()
     at.switch_page("tracker.py").run()
+    at.button_group(key="tk_mode").set_value("Basic").run()     # clicking scans happens in Basic
     p = _chart_payload(at)
     used = [q for q in p["pts"] if q["label"] == tc.USED]
     assert len(used) == 12 and len(p["line"]) == 40 and p["paths"] and p["r90"]
@@ -218,8 +219,7 @@ def _payload(at, name: str) -> dict:
 def test_3d_view_shows_each_cutoff_with_its_own_trend():
     at = testing.AppTest.from_file(str(APP), default_timeout=120)
     at.run()
-    at.switch_page("tracker.py").run()
-    at.button_group(key="tk_mode").set_value("3D").run()
+    at.switch_page("tracker.py").run()                           # 3D is what the Tracker opens on
     p = _payload(at, "otb_trend3d")
     assert [ln["short"] for ln in p["lanes"]] == ["1.6", "1.8", "2.0", "healthy"]
     main = next(ln for ln in p["lanes"] if ln["main"])
@@ -234,8 +234,7 @@ def test_3d_view_shows_each_cutoff_with_its_own_trend():
 
 def test_3d_brain_gets_scan_dates_only():
     at = testing.AppTest.from_file(str(APP), default_timeout=120)
-    at.run()
-    at.button_group(key="open_look").set_value("3D").run()
+    at.run()                                                     # the Finding opens on the 3D brain
     p = _payload(at, "otb_brain3d")
     assert len(p["scans"]) == 20 and all(set(s) == {"date", "r"} for s in p["scans"])
     assert any('class="qr"' in m.value for m in at.markdown)          # the QR code stays next to it

@@ -703,7 +703,7 @@ LANE_KEYS = ["f16", "f18", "f20"]       # the three cut-offs, looser to stricter
 def trend3d_data(x0: float, x1: float) -> dict:
     """The 3D view: the same scans measured several ways, one lane each, with the current choices
     (start date, rougher scans, scans changed by hand). Each lane gets its own trend line, worked
-    out here with the analysis's own code. The made-up scan stays in the Basic view."""
+    out here with the analysis's own code. A made-up scan goes on the main lane only."""
     v = replace(view, what_if=None, what_if_counts=False)
     if source == "Dan S." and unit == "mL":
         keys = LANE_KEYS if key in LANE_KEYS else LANE_KEYS + [key]
@@ -719,7 +719,7 @@ def trend3d_data(x0: float, x1: float) -> dict:
                       main_series.assign(value=main_series["mirror"]).dropna(subset=["value"]), False))
     out, top = [], 0.0
     for name, sr, is_main in lanes:
-        ls = tc.label(sr, v)
+        ls = tc.label(sr, view if is_main else v)
         u = ls[ls["used"]]                      # the 3D view needs only each lane's trend, not the checks
         ud, uv = u["day"].to_numpy(float), u["value"].to_numpy(float)
         shown = ls if show_early else ls[ls["day"] >= settle - 1]
@@ -775,7 +775,7 @@ if wi_on:
 chart = build_chart()
 with chart_head:
     h1, h2 = st.columns([5, 1.25], vertical_alignment="center")
-    mode = h2.segmented_control("View", ["Basic", "3D"], default="Basic", required=True, key="tk_mode",
+    mode = h2.segmented_control("View", ["Basic", "3D"], default="3D", required=True, key="tk_mode",
                                 label_visibility="collapsed", width="stretch",
                                 help="3D shows the same scans measured several ways side by side. Drag to turn it.")
     if mode == "3D":
@@ -793,7 +793,8 @@ with chart_head:
         html('<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in [
             ("dot", INDIGO, "in the trend"), ("ring", OCHRE, "rougher scan"), ("x", GREY, "left out"),
             ("line", OXBLOOD, "your measure"), ("line", INDIGO, "other cut-offs"),
-            ("line", VERDIGRIS, "healthy side")]) + "</div>")
+            ("line", VERDIGRIS, "healthy side")] + ([("dot", PLUM, "made-up scan")] if wi_on else []))
+             + "</div>")
 with chart_slot:
     cd = chart_data()
     if mode == "3D":

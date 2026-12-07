@@ -293,7 +293,7 @@ def mark(kind: str) -> str:
 _pw_note = '<br><span class="k">Password in the chat</span>' if st.session_state.get("gated") else ""
 QR = (f'<div class="qr">{svg_img(ROOT / "assets/qr-tracker.svg", "QR code that opens the Tracker")}'
       f'<p><b>Try it on your phone</b><br>Scan to open the Tracker{_pw_note}</p></div>')
-look = st.segmented_control("Picture", ["Engraving", "3D"], default="Engraving", required=True,
+look = st.segmented_control("Picture", ["Engraving", "3D"], default="3D", required=True,
                             key="open_look", label_visibility="collapsed",
                             help="3D: a drawn brain you can turn, with a scan plane sweeping through it.")
 if look == "3D":
