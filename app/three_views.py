@@ -31,6 +31,12 @@ canvas { display: block; width: 100% !important; height: 100% !important; }
 .fadein { animation: fadein .8s ease both; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fadein { animation: none; } }
+.load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 13px; font-style: italic; color: #5E5044; pointer-events: none; transition: opacity .45s ease; z-index: 1; }
+.load.done { opacity: 0; }
+.load i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .25; animation: blink 1.1s ease-in-out infinite; }
+.load i:nth-of-type(2) { animation-delay: .18s; } .load i:nth-of-type(3) { animation-delay: .36s; }
+@keyframes blink { 50% { opacity: .9; } }
 """
 
 # ---------------------------------------------------------------------------------------------
@@ -41,6 +47,7 @@ BRAIN_CSS = COMMON_CSS + """
   flex-wrap: wrap; pointer-events: none; }
 .scan .lab { font-size: 14px; font-style: italic; min-width: 12.5em; }
 .scan .lab b { font-style: normal; color: #9B3A2E; }
+.scan .lab.swap { animation: fadein .45s ease both; }
 .dots { display: flex; gap: 5px; align-items: center; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: #2B231C; opacity: .3; transition: opacity .3s, transform .3s; }
 .dots i.r { background: none; box-shadow: inset 0 0 0 2px #B5852A; }
@@ -55,6 +62,19 @@ BRAIN_JS = r"""
 const THREE_URL = '__THREE__';
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Phones and tablets get lighter geometry and a lower pixel ratio, so the view is quick to draw.
+const PHONE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 700;
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+function loading(wrap, words) {
+  const el = document.createElement('div'); el.className = 'load';
+  el.innerHTML = `<span>${words}</span><i></i><i></i><i></i>`; wrap.appendChild(el); return el;
+}
+function makeRenderer(THREE) {
+  const dpr = Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2);
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: PHONE ? 'low-power' : 'default' });
+  r.setPixelRatio(dpr); return r;
+}
 
 // --- small deterministic 3D value noise, so the drawing is the same on every load ---
 function hash(i, j, k) { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -74,7 +94,7 @@ function gyri(x, y, z) {               // 0 in a crease (sulcus), rising to 1 on
 }
 
 function hemisphere(THREE, side) {
-  const g = new THREE.SphereGeometry(1, 220, 170);
+  const g = new THREE.SphereGeometry(1, PHONE ? 150 : 220, PHONE ? 115 : 170);
   const p = g.attributes.position, n = p.count;
   const crease = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -103,7 +123,7 @@ function hemisphere(THREE, side) {
 
 function engraving(THREE, kind) {
   return new THREE.ShaderMaterial({
-    uniforms: { uPlane: { value: 0 }, uKind: { value: kind }, uRes: { value: 1 } },
+    uniforms: { uPlane: { value: 0 }, uDir: { value: 1 }, uKind: { value: kind }, uRes: { value: 1 } },
     vertexShader: `
       attribute float crease;
       varying float vC; varying vec3 vN; varying vec3 vL; varying vec3 vV;
@@ -114,7 +134,7 @@ function engraving(THREE, kind) {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform float uPlane; uniform float uKind; uniform float uRes;
+      uniform float uPlane; uniform float uDir; uniform float uKind; uniform float uRes;
       varying float vC; varying vec3 vN; varying vec3 vL; varying vec3 vV;
       void main() {
         vec3 paper = vec3(0.937, 0.902, 0.824), ink = vec3(0.169, 0.137, 0.11), ox = vec3(0.608, 0.227, 0.18);
@@ -136,7 +156,8 @@ function engraving(THREE, kind) {
         // the scan plane: an oxblood line where it cuts the surface, a faint wash just below it
         float d = vL.y - uPlane;
         float cut = 1.0 - smoothstep(0.004, 0.012, abs(d));
-        float wash = (d < 0.0 && d > -0.09) ? (1.0 + d / 0.09) * 0.22 : 0.0;
+        float dd = d * uDir;                                        // >0 on the side already scanned
+        float wash = (dd > 0.0 && dd < 0.12) ? (1.0 - dd / 0.12) * 0.22 : 0.0;
         col = mix(col, ox, max(cut, wash * (0.4 + crease)));
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -156,12 +177,13 @@ async function init(root, data) {
     <div class="scan"><span class="lab"></span><span class="dots"></span></div>`);
   S.lab = wrap.querySelector('.lab'); S.dots = wrap.querySelector('.dots');
   S.dots.innerHTML = data.scans.map(s => `<i class="${s.r ? 'r' : ''}"></i>`).join('');
+  const load = loading(wrap, 'engraving the brain');
+  const fail = msg => { load.remove(); wrap.insertAdjacentHTML('beforeend', `<div class="msg">${msg} Switch back to the engraving.</div>`); return S; };
   let THREE;
-  try { THREE = await import(THREE_URL); } catch (e) { wrap.insertAdjacentHTML('beforeend', '<div class="msg">The 3D view could not load here. Switch back to the engraving.</div>'); return S; }
+  try { THREE = await import(THREE_URL); } catch (e) { return fail('The 3D view could not load here.'); }
+  await nextFrame();                                  // let the loading note paint before the heavy part
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
-  catch (e) { wrap.insertAdjacentHTML('beforeend', '<div class="msg">This browser has no 3D (WebGL). Switch back to the engraving.</div>'); return S; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  try { renderer = makeRenderer(THREE); } catch (e) { return fail('This browser has no 3D (WebGL).'); }
   wrap.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
@@ -171,7 +193,7 @@ async function init(root, data) {
   scene.add(brain);
   const mats = [];
   for (const side of [1, -1]) { const m = engraving(THREE, 0); mats.push(m); brain.add(new THREE.Mesh(hemisphere(THREE, side), m)); }
-  const cb = new THREE.SphereGeometry(1, 120, 80);
+  const cb = new THREE.SphereGeometry(1, PHONE ? 80 : 120, PHONE ? 54 : 80);
   cb.scale(0.5, 0.26, 0.32); cb.translate(0, -0.5, -0.66);
   cb.setAttribute('crease', new THREE.BufferAttribute(new Float32Array(cb.attributes.position.count).fill(0.5), 1));
   const mc = engraving(THREE, 1); mats.push(mc); brain.add(new THREE.Mesh(cb, mc));
@@ -189,7 +211,7 @@ async function init(root, data) {
   plane.add(sheet, frame);
   brain.add(plane);
   brain.rotation.set(0.12, -0.9, 0);
-  Object.assign(S, { THREE, renderer, scene, camera, brain, mats, plane, yaw: -0.9, pitch: 0.12, t0: performance.now(), visible: true, data });
+  Object.assign(S, { THREE, renderer, scene, camera, brain, mats, plane, yaw: -0.9, pitch: 0.12, t0: performance.now(), visible: true, data, load });
   // drag to turn (sideways drags only, so the page still scrolls on a phone)
   let drag = null;
   wrap.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; wrap.classList.add('drag'); S.idle = performance.now(); });
@@ -199,26 +221,29 @@ async function init(root, data) {
     camera.fov = w < 520 ? 42 : 31; camera.updateProjectionMatrix(); for (const m of mats) m.uniforms.uRes.value = renderer.getPixelRatio(); };
   new ResizeObserver(resize).observe(wrap); resize();
   new IntersectionObserver(es => { S.visible = es[0].isIntersecting; }).observe(wrap);
-  const PASS = 4200, TOP = 0.66, BOT = -0.62;
+  const PASS = 4600, MOVE = 0.84, TOP = 0.66, BOT = -0.62;   // each pass: move, then rest a moment
   const frameFn = now => {
     requestAnimationFrame(frameFn);
     if (!S.visible || !wrap.isConnected) return;
     const still = reduced();
     const t = still ? 0.42 * PASS : Math.max(0, now - S.t0);   // a frame can start just before t0
-    const k = Math.floor(t / PASS), f = (t % PASS) / PASS;
+    const k = Math.floor(t / PASS), f = Math.min(1, (t % PASS) / (PASS * MOVE));
     const e = f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
-    const y = TOP + (BOT - TOP) * e;
+    const down = k % 2 === 0;                          // down on one scan, back up on the next: no jump
+    const y = down ? TOP + (BOT - TOP) * e : BOT + (TOP - BOT) * e;
     plane.position.y = y;
-    for (const m of mats) m.uniforms.uPlane.value = y;
+    for (const m of mats) { m.uniforms.uPlane.value = y; m.uniforms.uDir.value = down ? 1 : -1; }
     const sc = S.data.scans, i = still ? sc.length - 1 : k % sc.length;
     if (S.cur !== i) {
       S.cur = i;
+      S.lab.classList.remove('swap'); void S.lab.offsetWidth; S.lab.classList.add('swap');
       S.lab.innerHTML = `Scan <b>${i + 1}</b> of ${sc.length} · ${fmt(sc[i].date)}${sc[i].r ? ' · rougher scan' : ''}`;
       S.dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i));
     }
     if (!drag && !still && now - (S.idle || 0) > 1800) S.yaw += 0.0022;
     brain.rotation.set(S.pitch, S.yaw, 0);
     renderer.render(scene, camera);
+    if (S.load) { S.load.classList.add('done'); setTimeout(() => S.load && S.load.remove(), 500); S.load = null; }
   };
   requestAnimationFrame(frameFn);
   return S;
@@ -253,7 +278,23 @@ TREND_JS = r"""
 const THREE_URL = '__THREE__';
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phones and tablets get lighter geometry and a lower pixel ratio, so the view is quick to draw.
+const PHONE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 700;
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+function loading(wrap, words) {
+  const el = document.createElement('div'); el.className = 'load';
+  el.innerHTML = `<span>${words}</span><i></i><i></i><i></i>`; wrap.appendChild(el); return el;
+}
+function makeRenderer(THREE) {
+  const dpr = Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2);
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: PHONE ? 'low-power' : 'default' });
+  r.setPixelRatio(dpr); return r;
+}
 const W = 4.4, HGT = 1.6, GAP = 1.05;
+const BG = 0xF6F0E3;
+const ease = f => f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const INTRO = { grow: 380, spreadFrom: 260, spread: 900 };   // ms: dots rise, then the lanes fan out of the main one
 const hex = c => parseInt(c.slice(1), 16);
 function dayDate(s, d) { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + Math.round(d)); return t; }
 function fmtDay(s, d) { const t = dayDate(s, d); return `${String(t.getUTCDate()).padStart(2, '0')} ${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`; }
@@ -266,16 +307,16 @@ async function init(root) {
   S.wrap = wrap;
   S.tip = document.createElement('div'); S.tip.className = 'tip'; wrap.appendChild(S.tip);
   S.hint = document.createElement('div'); S.hint.className = 'hint'; S.hint.textContent = 'drag to turn'; wrap.appendChild(S.hint);
+  S.load = loading(wrap, 'building the 3D view');
+  const fail = msg => { S.load.remove(); wrap.insertAdjacentHTML('beforeend', `<div class="msg">${msg} Switch back to Basic.</div>`); return S; };
   let THREE;
-  try { THREE = await import(THREE_URL); } catch (e) { wrap.insertAdjacentHTML('beforeend', '<div class="msg">The 3D view could not load here. Switch back to Basic.</div>'); return S; }
+  try { THREE = await import(THREE_URL); } catch (e) { return fail('The 3D view could not load here.'); }
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
-  catch (e) { wrap.insertAdjacentHTML('beforeend', '<div class="msg">This browser has no 3D (WebGL). Switch back to Basic.</div>'); return S; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  try { renderer = makeRenderer(THREE); } catch (e) { return fail('This browser has no 3D (WebGL).'); }
   wrap.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xE4DCCB, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-2, 4, 3); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xE4DCCB, 2.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(-2, 4, 3); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
   const world = new THREE.Group(); scene.add(world);
   Object.assign(S, { THREE, renderer, scene, camera, world, yaw: -0.62, pitch: 0.5, dist: 7.8, t0: performance.now(), visible: true });
@@ -300,10 +341,16 @@ async function init(root) {
     if (!drag && !still && now - (S.idle || 0) > 2500) S.yaw = S.base + Math.sin((now - S.t0) / 4200) * 0.28;   // a slow parallax sway
     const cx = Math.sin(S.yaw) * Math.cos(S.pitch) * S.dist, cy = Math.sin(S.pitch) * S.dist, cz = Math.cos(S.yaw) * Math.cos(S.pitch) * S.dist;
     camera.position.set(cx, cy + 0.5, cz); if (S.narrow) camera.lookAt(-0.1, 0.3, 0.2); else camera.lookAt(0.3, 0.12, 0.2);
-    // grow-in for new content
-    if (S.grow < 1) { S.grow = Math.min(1, S.grow + 0.06); const g = 1 - Math.pow(1 - S.grow, 3); for (const m of S.pick) m.scale.setScalar(Math.max(0.001, g * m.userData.base)); for (const l of S.lines) l.scale.set(1, g, 1); }
+    if (S.introAt != null) {                                   // the opening: rise, then fan out
+      const t = (now - S.introAt);
+      const g = 1 - Math.pow(1 - clamp01(t / INTRO.grow), 3);
+      const sp = ease(clamp01((t - INTRO.spreadFrom) / INTRO.spread));
+      apply(S, g, sp);
+      if (t > INTRO.spreadFrom + INTRO.spread) { S.introAt = null; apply(S, 1, 1, true); }
+    }
     renderer.render(scene, camera);
     placeLabels(S);
+    if (S.load) { S.load.classList.add('done'); const l = S.load; setTimeout(() => l.remove(), 500); S.load = null; }
   };
   S.base = S.yaw;
   requestAnimationFrame(frameFn);
@@ -314,78 +361,123 @@ function clear(S) {
   const { world } = S;
   while (world.children.length) { const c = world.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   for (const l of S.labels) l.el.remove();
-  S.labels = []; S.pick = []; S.lines = [];
+  S.labels = []; S.pick = []; S.lanes = [];
 }
 
-function label(S, cls, html, pos) {
+// A label keeps its final place (fin); y0, when set, is where it starts during the opening.
+function label(S, cls, html, fin, y0 = null, fades = false) {
   const el = document.createElement('div'); el.className = 'lbl ' + cls; el.innerHTML = html;
-  S.wrap.appendChild(el); S.labels.push({ el, pos }); return el;
+  S.wrap.appendChild(el);
+  const L = { el, fin, y0, fades, pos: fin.clone() }; S.labels.push(L); return L;
 }
 
-function build(S, D) {
+const mix = (c, k) => { const a = new Uint8Array([c >> 16, (c >> 8) & 255, c & 255]), bg = [BG >> 16, (BG >> 8) & 255, BG & 255];
+  return ((a[0] + (bg[0] - a[0]) * k) << 16) | ((a[1] + (bg[1] - a[1]) * k) << 8) | (a[2] + (bg[2] - a[2]) * k); };
+
+function build(S, D, intro) {
   const { THREE, world } = S;
   clear(S);
   const X = d => -W / 2 + (d - D.x0) / ((D.x1 - D.x0) || 1) * W;
   const Y = v => v / (D.ytop || 1) * HGT;
   const n = D.lanes.length, Z = i => (i - (n - 1) / 2) * GAP;
-  const lineMat = c => new THREE.LineBasicMaterial({ color: hex(c), transparent: true, opacity: .55 });
-  // floor: one rule per lane, and year lines across all lanes
-  const pts = [];
-  for (let i = 0; i < n; i++) pts.push(-W / 2, 0, Z(i), W / 2, 0, Z(i));
+  const mi = Math.max(0, D.lanes.findIndex(L => L.main));
+  S.zc = Z(mi);
+  const M = D.lanes[mi], mainAt = new Map(M.pts.map(p => [p.d, p.v]));
+  const mainLine = d => { if (!M.line) return null; const [[d0, v0], [d1, v1]] = M.line; return v0 + (v1 - v0) * (d - d0) / ((d1 - d0) || 1); };
+  // the axis: year lines across all lanes and lines on the back wall, in one group that folds flat
+  const ax = [];
   const s0 = dayDate(D.surgery, D.x0).getUTCFullYear(), s1 = dayDate(D.surgery, D.x1).getUTCFullYear();
   for (let yr = s0; yr <= s1 + 1; yr++) for (const m of [0, 6]) {
     const d = (Date.UTC(yr, m, 1) - Date.parse(D.surgery + 'T00:00:00Z')) / 864e5;
     if (d < D.x0 || d > D.x1) continue;
-    pts.push(X(d), 0, Z(0) - 0.3, X(d), 0, Z(n - 1) + 0.3);
+    ax.push(X(d), 0, Z(0) - 0.3, X(d), 0, Z(n - 1) + 0.3);
     label(S, 'tick', `${MON[m]} ${yr}`, new THREE.Vector3(X(d), -0.12, Z(n - 1) + 0.45));
   }
-  const fl = new THREE.BufferGeometry(); fl.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  world.add(new THREE.LineSegments(fl, lineMat('#D8CDB9')));
-  // y ticks on the back wall
   for (let k = 0; k <= 4; k++) {
-    const v = D.ytop * k / 4, g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-W / 2, Y(v), Z(0) - 0.3, W / 2, Y(v), Z(0) - 0.3], 3));
-    world.add(new THREE.Line(g, lineMat('#E4DCCB')));
+    const v = D.ytop * k / 4;
+    ax.push(-W / 2, Y(v), Z(0) - 0.3, W / 2, Y(v), Z(0) - 0.3);
     label(S, 'tick', v.toFixed(v < 10 ? 1 : 0), new THREE.Vector3(-W / 2 - 0.18, Y(v), Z(0) - 0.3));
   }
   label(S, 'tick', D.unit, new THREE.Vector3(-W / 2 - 0.2, Y(D.ytop) + 0.2, Z(0) - 0.3));
-  const sph = new THREE.SphereGeometry(1, 20, 14);
+  const axg = new THREE.BufferGeometry(); axg.setAttribute('position', new THREE.Float32BufferAttribute(ax, 3));
+  S.axis = new THREE.LineSegments(axg, new THREE.LineBasicMaterial({ color: 0xDDD3C1 }));
+  world.add(S.axis);
+  const sph = new THREE.SphereGeometry(1, PHONE ? 12 : 18, PHONE ? 9 : 12);
+  const rod = new THREE.CylinderGeometry(1, 1, 1, PHONE ? 8 : 12, 1); rod.rotateZ(-Math.PI / 2);   // along x, length 1
   D.lanes.forEach((L, i) => {
-    const z = Z(i);
+    const lane = { z: Z(i), pts: L.pts, name: L.name };
     // a faint glass card behind each lane
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, HGT + 0.25),
+    lane.card = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, HGT + 0.25),
       new THREE.MeshBasicMaterial({ color: hex(L.main ? '#9B3A2E' : '#2F4868'), transparent: true, opacity: L.main ? 0.06 : 0.035, side: THREE.DoubleSide, depthWrite: false }));
-    card.position.set(0, HGT / 2, z - 0.02); world.add(card);
-    for (const p of L.pts) {
-      const m = new THREE.Mesh(sph, new THREE.MeshStandardMaterial({ color: hex(p.c), roughness: .55, metalness: 0, transparent: p.o < 1, opacity: p.o }));
-      const r = p.used ? 0.055 : 0.04;
-      m.position.set(X(p.d), Y(p.v), z); m.userData = { lane: L.name, p, base: r };
-      world.add(m); S.pick.push(m);
-      // a thin stem down to the floor, like a pin in a board
-      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X(p.d), 0, z), new THREE.Vector3(X(p.d), Y(p.v), z)]);
-      const stem = new THREE.Line(g, new THREE.LineBasicMaterial({ color: hex(p.c), transparent: true, opacity: p.used ? .28 : .12 }));
-      world.add(stem); S.lines.push(stem);
-    }
+    world.add(lane.card);
+    // all of a lane's dots in one draw call; dots left out of the trend are paler
+    const inst = new THREE.InstancedMesh(sph, new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, L.pts.length));
+    inst.count = L.pts.length;
+    const col = new THREE.Color();
+    lane.dots = L.pts.map((p, j) => { inst.setColorAt(j, col.setHex(p.used ? hex(p.c) : mix(hex(p.c), 0.45)));
+      return { x: X(p.d), y0: Y(mainAt.has(p.d) ? mainAt.get(p.d) : p.v), y1: Y(p.v), r: p.used ? 0.055 : 0.04 }; });
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.userData = lane; world.add(inst); S.pick.push(inst); lane.inst = inst;
+    // stems to the floor and the lane's floor rule, also one draw call
+    const sp = new Float32Array((L.pts.length + 1) * 6), sc = new Float32Array((L.pts.length + 1) * 6);
+    L.pts.forEach((p, j) => { col.setHex(mix(hex(p.c), p.used ? 0.65 : 0.85)); for (const o of [0, 3]) sc.set([col.r, col.g, col.b], j * 6 + o); });
+    col.setHex(0xD8CDB9); for (const o of [0, 3]) sc.set([col.r, col.g, col.b], L.pts.length * 6 + o);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+    lane.stems = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true }));
+    lane.stems.frustumCulled = false; world.add(lane.stems);
     if (L.line) {
-      const a = new THREE.Vector3(X(L.line[0][0]), Y(L.line[0][1]), z), b = new THREE.Vector3(X(L.line[1][0]), Y(L.line[1][1]), z);
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, L.main ? 0.028 : 0.018, 10, false),
-        new THREE.MeshStandardMaterial({ color: hex(L.trend), roughness: .4, emissive: hex(L.trend), emissiveIntensity: .15 }));
-      world.add(tube); S.lines.push(tube);
-      label(S, 'slope', `<span style="color:${L.trend}">${L.slope}</span>`, b.clone());
+      const [[d0, v0], [d1, v1]] = L.line;
+      const m0 = mainLine(d0), m1 = mainLine(d1);
+      lane.line = { xa: X(d0), xb: X(d1), ya1: Y(v0), yb1: Y(v1), ya0: Y(m0 ?? v0), yb0: Y(m1 ?? v1) };
+      lane.tube = new THREE.Mesh(rod, new THREE.MeshLambertMaterial({ color: hex(L.trend), emissive: hex(L.trend), emissiveIntensity: .12 }));
+      lane.tube.userData.r = L.main ? 0.028 : 0.018;
+      world.add(lane.tube);
+      label(S, 'slope', `<span style="color:${L.trend}">${L.slope}</span>`, new THREE.Vector3(X(d1), Y(v1), Z(i)), lane.line.yb0, true);
     }
-    label(S, 'lane' + (L.main ? ' main' : ''), S.narrow && L.short ? L.short : L.name, new THREE.Vector3(-W / 2 - 0.05, 0.08, z));
+    label(S, 'lane' + (L.main ? ' main' : ''), S.narrow && L.short ? L.short : L.name, new THREE.Vector3(-W / 2 - 0.05, 0.08, Z(i)), null, true);
+    S.lanes.push(lane);
   });
-  S.grow = reduced() ? 1 : 0;
-  const g0 = S.grow;
-  for (const m of S.pick) m.scale.setScalar(Math.max(0.001, g0 * m.userData.base));
-  for (const l of S.lines) l.scale.set(1, Math.max(0.001, g0), 1);
+  if (intro && !reduced()) { S.introAt = performance.now(); apply(S, 0, 0); }
+  else { S.introAt = null; apply(S, 1, 1, true); }
+}
+
+// Put everything in place for a moment of the opening: g = how far the dots have risen (0..1),
+// s = how far the lanes have fanned out of the main one and taken their own values (0..1).
+function apply(S, g, s, done = false) {
+  const { THREE } = S, zc = S.zc, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const Zs = z => zc + (z - zc) * s;
+  S.axis.position.z = zc * (1 - s); S.axis.scale.z = Math.max(s, 0.002);
+  for (const L of S.lanes) {
+    const z = Zs(L.z);
+    L.card.position.set(0, HGT / 2, z - 0.02);
+    L.card.material.opacity = (L.card.material.userData.o ??= L.card.material.opacity) * s;
+    const pos = L.stems.geometry.attributes.position.array;
+    L.dots.forEach((d, j) => {
+      const y = (d.y0 + (d.y1 - d.y0) * s) * g;
+      L.inst.setMatrixAt(j, m4.compose(v.set(d.x, y, z), q.identity(), sc.setScalar(Math.max(0.001, d.r * g))));
+      pos.set([d.x, 0, z, d.x, y, z], j * 6);
+    });
+    pos.set([-W / 2, 0, z, W / 2, 0, z], L.dots.length * 6);
+    L.inst.instanceMatrix.needsUpdate = true; L.stems.geometry.attributes.position.needsUpdate = true;
+    if (done) { L.inst.computeBoundingSphere(); L.inst.computeBoundingBox && L.inst.computeBoundingBox(); }
+    if (L.tube) {
+      const l = L.line, ya = (l.ya0 + (l.ya1 - l.ya0) * s) * g, yb = (l.yb0 + (l.yb1 - l.yb0) * s) * g;
+      const dx = l.xb - l.xa, dy = yb - ya, len = Math.hypot(dx, dy) || 0.001, r = L.tube.userData.r;
+      L.tube.position.set((l.xa + l.xb) / 2, (ya + yb) / 2, z);
+      L.tube.rotation.set(0, 0, Math.atan2(dy, dx));
+      L.tube.scale.set(len, r, r);
+    }
+  }
+  for (const L of S.labels) {
+    L.pos.set(L.fin.x, L.y0 == null ? L.fin.y : (L.y0 + (L.fin.y - L.y0) * s) * g, Zs(L.fin.z));
+    L.el.style.opacity = L.fades ? clamp01(s * 1.4 - 0.2) : clamp01(g);
+  }
 }
 
 function placeLabels(S) {
   const w = S.wrap.clientWidth, h = S.wrap.clientHeight, v = new S.THREE.Vector3();
-  S.world.updateMatrixWorld();
   for (const L of S.labels) {
-    v.copy(L.pos).applyMatrix4(S.world.matrixWorld).project(S.camera);
+    v.copy(L.pos).project(S.camera);
     const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
     L.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     L.el.style.visibility = v.z < 1 ? 'visible' : 'hidden';
@@ -393,15 +485,15 @@ function placeLabels(S) {
 }
 
 function hover(S, e) {
-  if (!S.THREE || !S.data) return;
+  if (!S.THREE || !S.data || S.introAt != null) return;
   const r = S.wrap.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
   const ray = new S.THREE.Raycaster(), m = new S.THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(m, S.camera);
   const hit = ray.intersectObjects(S.pick, false)[0];
-  if (!hit) { S.tip.classList.remove('on'); return; }
-  const { lane, p } = hit.object.userData, D = S.data;
-  S.tip.innerHTML = `<b>${fmtDay(D.surgery, p.d)}</b> · ${p.v.toFixed(D.nd)} ${D.unit === 'mL' ? 'mL' : ''}<div style="color:#6B5E52">${lane} · ${p.s}</div>`;
+  if (!hit || hit.instanceId == null) { S.tip.classList.remove('on'); return; }
+  const lane = hit.object.userData, p = lane.pts[hit.instanceId], D = S.data;
+  S.tip.innerHTML = `<b>${fmtDay(D.surgery, p.d)}</b> · ${p.v.toFixed(D.nd)} ${D.unit === 'mL' ? 'mL' : ''}<div style="color:#6B5E52">${lane.name} · ${p.s}</div>`;
   let x = e.clientX - r.left + 14, y = e.clientY - r.top - 12;
   if (x + S.tip.offsetWidth > r.width) x = e.clientX - r.left - S.tip.offsetWidth - 10;
   S.tip.style.left = x + 'px'; S.tip.style.top = Math.max(0, y - S.tip.offsetHeight / 2) + 'px';
@@ -417,7 +509,7 @@ export default function (component) {
     S.wrap.style.setProperty('--h', data.h + 'px');
     const key = JSON.stringify(data);
     if (key === S.key || !S.THREE) { S.data = data; return; }
-    S.key = key; S.data = data; build(S, data);
+    const first = !S.key; S.key = key; S.data = data; build(S, data, first);   // the opening plays once, when 3D is switched on
   });
 }
 """.replace("__THREE__", THREE)

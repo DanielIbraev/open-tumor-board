@@ -11,6 +11,8 @@ from typing import Any, Callable
 
 import streamlit as st
 
+THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"   # same file as three_views.THREE
+
 CSS = """
 :host { display: block; }
 .wrap { position: relative; width: 100%; height: var(--h, 430px); user-select: none; -webkit-user-select: none;
@@ -323,7 +325,17 @@ function animate(S) {
   S.raf = requestAnimationFrame(tick);
 }
 
+// Fetch the 3D library while the page is idle, so switching to 3D is quick. Skipped on data saver.
+function warm3d() {
+  if (window.__otbWarm3d || (navigator.connection && navigator.connection.saveData)) return;
+  window.__otbWarm3d = true;
+  const go = () => { const l = document.createElement('link'); l.rel = 'modulepreload'; l.crossOrigin = 'anonymous';
+    l.href = '__THREE__'; document.head.appendChild(l); };
+  (window.requestIdleCallback || (f => setTimeout(f, 2500)))(go, { timeout: 6000 });
+}
+
 export default function (component) {
+  warm3d();
   const { data, parentElement, setTriggerValue } = component;
   if (!data) return;
   let S = parentElement.__otb;
@@ -338,7 +350,7 @@ export default function (component) {
   animate(S);
   S.lastData = data;
 }
-"""
+""".replace("__THREE__", THREE_URL)
 
 _component = st.components.v2.component("otb_trend_chart", html="", css=CSS, js=JS)
 

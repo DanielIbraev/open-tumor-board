@@ -720,7 +720,8 @@ def trend3d_data(x0: float, x1: float) -> dict:
     out, top = [], 0.0
     for name, sr, is_main in lanes:
         ls = tc.label(sr, v)
-        la = tc.analyse(ls, settle, surgery)
+        u = ls[ls["used"]]                      # the 3D view needs only each lane's trend, not the checks
+        ud, uv = u["day"].to_numpy(float), u["value"].to_numpy(float)
         shown = ls if show_early else ls[ls["day"] >= settle - 1]
         shown = shown[(shown["day"] >= x0) & (shown["day"] <= x1)]
         healthy = name.startswith("healthy")
@@ -737,12 +738,12 @@ def trend3d_data(x0: float, x1: float) -> dict:
                  else "")
         lane = {"name": name, "short": short, "main": is_main, "pts": pts, "line": None, "slope": "",
                 "trend": OXBLOOD if is_main else (VERDIGRIS if healthy else INDIGO)}
-        if "slope" in la:
-            u = ls[ls["used"]]
-            d0, d1 = float(u["day"].min()), float(u["day"].max())
-            lane["line"] = [[round(d0, 2), round(float(mt.line_at(la["line"], d0)), 4)],
-                            [round(d1, 2), round(float(mt.line_at(la["line"], d1)), 4)]]
-            lane["slope"] = f"{la['slope']:+.{1 if unit == 'mL' else 3}f} {per_yr}"
+        if len(u) >= 3:                         # same rule and same functions as tc.analyse
+            line, slope = mt.trend_line(ud, uv), mt.theil_sen(ud, uv)["slope_per_year"]
+            d0, d1 = float(ud.min()), float(ud.max())
+            lane["line"] = [[round(d0, 2), round(float(mt.line_at(line, d0)), 4)],
+                            [round(d1, 2), round(float(mt.line_at(line, d1)), 4)]]
+            lane["slope"] = f"{slope:+.{1 if unit == 'mL' else 3}f} {per_yr}"
         out.append(lane)
     days = [p["d"] for ln in out for p in ln["pts"]] or [x0, x1]
     pad = (max(days) - min(days)) * .03 or 10

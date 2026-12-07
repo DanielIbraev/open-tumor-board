@@ -225,6 +225,10 @@ def test_3d_view_shows_each_cutoff_with_its_own_trend():
     main = next(ln for ln in p["lanes"] if ln["main"])
     assert main["slope"].startswith("+1.8") and sum(q["used"] for q in main["pts"]) == 12
     assert all(ln["line"] for ln in p["lanes"])
+    scans = pd.read_csv(ROOT / "results/mri_trend_scans.csv", comment="#")
+    for k, ln in zip(["f16", "f18", "f20"], p["lanes"]):         # the quick fit gives the full analysis's slope
+        full = tc.analyse(tc.label(tc.from_results(scans, k), tc.View()))
+        assert ln["slope"] == f"{full['slope']:+.1f} mL/yr"
     assert not any(e.proto.component_name == "otb_trend_chart" for e in at.get("bidi_component"))
 
 
@@ -235,3 +239,8 @@ def test_3d_brain_gets_scan_dates_only():
     p = _payload(at, "otb_brain3d")
     assert len(p["scans"]) == 20 and all(set(s) == {"date", "r"} for s in p["scans"])
     assert any('class="qr"' in m.value for m in at.markdown)          # the QR code stays next to it
+
+
+def test_3d_prefetch_points_at_the_same_three_js():
+    import three_views, trend_chart
+    assert trend_chart.THREE_URL == three_views.THREE and three_views.THREE in trend_chart.JS
