@@ -209,3 +209,29 @@ def test_animated_chart_gets_the_same_numbers_and_follows_clicks():
     q = _chart_payload(at)
     assert next(x for x in q["pts"] if x["d"] == 180)["label"] == tc.LEFT_OUT
     assert q["line"] != p["line"]                               # the trend the chart animates to
+
+
+def _payload(at, name: str) -> dict:
+    return json.loads(next(e for e in at.get("bidi_component") if e.proto.component_name == name).proto.json)
+
+
+def test_3d_view_shows_each_cutoff_with_its_own_trend():
+    at = testing.AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.switch_page("tracker.py").run()
+    at.button_group(key="tk_mode").set_value("3D").run()
+    p = _payload(at, "otb_trend3d")
+    assert [ln["short"] for ln in p["lanes"]] == ["1.6", "1.8", "2.0", "healthy"]
+    main = next(ln for ln in p["lanes"] if ln["main"])
+    assert main["slope"].startswith("+1.8") and sum(q["used"] for q in main["pts"]) == 12
+    assert all(ln["line"] for ln in p["lanes"])
+    assert not any(e.proto.component_name == "otb_trend_chart" for e in at.get("bidi_component"))
+
+
+def test_3d_brain_gets_scan_dates_only():
+    at = testing.AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.button_group(key="open_look").set_value("3D").run()
+    p = _payload(at, "otb_brain3d")
+    assert len(p["scans"]) == 20 and all(set(s) == {"date", "r"} for s in p["scans"])
+    assert any('class="qr"' in m.value for m in at.markdown)          # the QR code stays next to it

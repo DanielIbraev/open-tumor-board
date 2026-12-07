@@ -27,12 +27,14 @@ import otb.mri_trend  # noqa: E402
 import tracker_core  # noqa: E402
 import widgets  # noqa: E402
 import trend_chart  # noqa: E402
+import three_views  # noqa: E402
 
 # Same reason as story.py: Streamlit Cloud can keep stale copies of imported modules after a pull.
 importlib.reload(otb.mri_trend)
 importlib.reload(widgets)
 importlib.reload(tracker_core)
 importlib.reload(trend_chart)
+importlib.reload(three_views)
 tc = tracker_core
 mt = otb.mri_trend
 
@@ -695,6 +697,62 @@ def chart_data() -> dict:
     return out
 
 
+LANE_KEYS = ["f16", "f18", "f20"]       # the three cut-offs, looser to stricter
+
+
+def trend3d_data(x0: float, x1: float) -> dict:
+    """The 3D view: the same scans measured several ways, one lane each, with the current choices
+    (start date, rougher scans, scans changed by hand). Each lane gets its own trend line, worked
+    out here with the analysis's own code. The made-up scan stays in the Basic view."""
+    v = replace(view, what_if=None, what_if_counts=False)
+    if source == "Dan S." and unit == "mL":
+        keys = LANE_KEYS if key in LANE_KEYS else LANE_KEYS + [key]
+        lanes = [(tc.MEASURES[k][0].replace("Bright tissue, ", "").replace(" (main)", ""),
+                  tc.from_results(scans, k), k == key) for k in keys]
+        name_main = tc.MEASURES[key][0].replace("Bright tissue, ", "").replace(" (main)", "")
+    else:
+        lanes = [(measure, series, True)]
+        name_main = measure
+    main_series = next(sr for _, sr, m in lanes if m)
+    if main_series["mirror"].notna().any():
+        lanes.append((f"healthy side ({name_main})",
+                      main_series.assign(value=main_series["mirror"]).dropna(subset=["value"]), False))
+    out, top = [], 0.0
+    for name, sr, is_main in lanes:
+        ls = tc.label(sr, v)
+        la = tc.analyse(ls, settle, surgery)
+        shown = ls if show_early else ls[ls["day"] >= settle - 1]
+        shown = shown[(shown["day"] >= x0) & (shown["day"] <= x1)]
+        healthy = name.startswith("healthy")
+        pts = []
+        for _, r in shown.iterrows():
+            st_ = _style(r["status"])
+            c = st_["f"] if st_["f"] not in (CARD, "#FFFFFF") else st_["s"]
+            if healthy and r["used"]:
+                c = VERDIGRIS
+            pts.append({"d": int(r["day"]), "v": round(float(r["value"]), 4), "c": c,
+                        "o": 1.0 if r["used"] else 0.55, "used": bool(r["used"]), "s": r["status"]})
+            top = max(top, float(r["value"]))
+        short = ("healthy" if healthy else name.split("cut-off ")[-1] if "cut-off" in name and "scaled" not in name
+                 else "")
+        lane = {"name": name, "short": short, "main": is_main, "pts": pts, "line": None, "slope": "",
+                "trend": OXBLOOD if is_main else (VERDIGRIS if healthy else INDIGO)}
+        if "slope" in la:
+            u = ls[ls["used"]]
+            d0, d1 = float(u["day"].min()), float(u["day"].max())
+            lane["line"] = [[round(d0, 2), round(float(mt.line_at(la["line"], d0)), 4)],
+                            [round(d1, 2), round(float(mt.line_at(la["line"], d1)), 4)]]
+            lane["slope"] = f"{la['slope']:+.{1 if unit == 'mL' else 3}f} {per_yr}"
+        out.append(lane)
+    days = [p["d"] for ln in out for p in ln["pts"]] or [x0, x1]
+    pad = (max(days) - min(days)) * .03 or 10
+    x0, x1 = round(min(days) - pad, 2), round(max(days) + pad, 2)
+    top = top * 1.1 if top > 0 else 1.0
+    step = 10 ** np.floor(np.log10(top)) / 2
+    return {"lanes": out, "x0": x0, "x1": x1, "ytop": float(np.ceil(top / step) * step), "unit": unit,
+            "nd": nd, "surgery": f"{surgery:%Y-%m-%d}"}
+
+
 def swatch(kind: str, c: str) -> str:
     body = {"dot": f'<circle cx="9" cy="6" r="4.5" fill="{c}"/>',
             "ring": f'<circle cx="9" cy="6" r="4" fill="none" stroke="{c}" stroke-width="2"/>',
@@ -715,12 +773,32 @@ if wi_on:
     legend.append(("dot", PLUM, "made-up scan"))
 chart = build_chart()
 with chart_head:
-    html(f'<div class="tk-cardhead"><span class="t">{measure}</span>'
-         f'<span class="tk-hint">☝ <span class="long">Click a dot to take it out of the trend, or put it back</span>'
-         f'<span class="short">Tap a dot to take it out, or put it back</span></span></div>'
-         '<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in legend) + "</div>")
+    h1, h2 = st.columns([5, 1.25], vertical_alignment="center")
+    mode = h2.segmented_control("View", ["Basic", "3D"], default="Basic", required=True, key="tk_mode",
+                                label_visibility="collapsed", width="stretch",
+                                help="3D shows the same scans measured several ways side by side. Drag to turn it.")
+    if mode == "3D":
+        hint = ('<span class="long">Each lane measures the same scans another way. Drag to turn it</span>'
+                '<span class="short">Drag to turn. One lane per way of measuring</span>')
+    else:
+        hint = ('<span class="long">Click a dot to take it out of the trend, or put it back</span>'
+                '<span class="short">Tap a dot to take it out, or put it back</span>')
+    with h1:
+        html(f'<div class="tk-cardhead"><span class="t">{measure}</span><span class="tk-hint">☝ {hint}</span></div>')
+    if mode == "Basic":
+        html('<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in legend)
+             + "</div>")
+    else:
+        html('<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in [
+            ("dot", INDIGO, "in the trend"), ("ring", OCHRE, "rougher scan"), ("x", GREY, "left out"),
+            ("line", OXBLOOD, "your measure"), ("line", INDIGO, "other cut-offs"),
+            ("line", VERDIGRIS, "healthy side")]) + "</div>")
 with chart_slot:
-    trend_chart.trend_chart(chart_data(), key=chart_key(), on_flip=on_chart_click, height=430)
+    cd = chart_data()
+    if mode == "3D":
+        three_views.trend3d(trend3d_data(cd["x0"], cd["x1"]), key="tk_3d", height=430)
+    else:
+        trend_chart.trend_chart(cd, key=chart_key(), on_flip=on_chart_click, height=430)
 
 
 def vega_snippet(c: alt.LayerChart) -> str:

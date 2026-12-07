@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "app"))
 import otb.mri_trend  # noqa: E402
 import widgets  # noqa: E402
+import three_views  # noqa: E402
 
 # After a git pull on Streamlit Cloud the server reruns this page but can keep older copies of
 # the modules it imports, both otb/ and app/widgets.py, which breaks on any new function. So
@@ -32,6 +33,7 @@ import widgets  # noqa: E402
 # widgets, which uses it.
 importlib.reload(otb.mri_trend)
 importlib.reload(widgets)
+importlib.reload(three_views)
 
 RESULTS = ROOT / "results"
 KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
@@ -72,6 +74,7 @@ h2 {{ color: {INK}; border-bottom: 1px solid {RULE}; padding-bottom: .3rem; marg
 .qr p {{ margin: .5rem 0 0 !important; font-size: 1rem !important; line-height: 1.35 !important; }}
 .qr .k {{ font-style: italic; color: {INK_SOFT}; font-size: .9rem !important; }}
 @media (max-width: 640px) {{ .qr {{ display: none; }} }}
+.st-key-open_look {{ display: flex; justify-content: flex-end; margin-bottom: -.6rem; }}
 .note {{ border-left: 3px solid {OCHRE}; padding: .6rem 1rem; background: {FOXING}; margin: .8rem 0 1.2rem; font-size: 1rem; }}
 .grid {{ display: grid; gap: .8rem; margin: .8rem 0 1rem; }}
 .g3 {{ grid-template-columns: repeat(3, 1fr); }} .g2 {{ grid-template-columns: repeat(2, 1fr); }}
@@ -195,6 +198,14 @@ def svg_img(path: Path, alt: str) -> str:
     return f'<img src="data:image/svg+xml;base64,{b64}" alt="{alt}" style="width:100%">'
 
 
+def brain_scans(scans: pd.DataFrame) -> dict:
+    """Dates for the 3D brain's sweeps, one per scan, and which scans were rougher. Dates only."""
+    days = scans.sort_values("days_since_surgery")
+    return {"cap": "FIG. 1 · ONE SWEEP PER SCAN",
+            "scans": [{"date": (pd.Timestamp(SURGERY) + pd.Timedelta(days=int(r.days_since_surgery))).strftime("%Y-%m-%d"),
+                       "r": bool(r.flagged)} for r in days.itertuples()]}
+
+
 def html(s: str) -> None:
     st.markdown(s, unsafe_allow_html=True)
 
@@ -280,11 +291,22 @@ def mark(kind: str) -> str:
 
 # ---------- opening --------------------------------------------------------------------------
 _pw_note = '<br><span class="k">Password in the chat</span>' if st.session_state.get("gated") else ""
-html(f'<div class="open-row"><div class="words">'
-     + svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
-               "and twenty dots for twenty scans")
-     + f'</div><div class="qr">{svg_img(ROOT / "assets/qr-tracker.svg", "QR code that opens the Tracker")}'
-     f'<p><b>Try it on your phone</b><br>Scan to open the Tracker{_pw_note}</p></div></div>')
+QR = (f'<div class="qr">{svg_img(ROOT / "assets/qr-tracker.svg", "QR code that opens the Tracker")}'
+      f'<p><b>Try it on your phone</b><br>Scan to open the Tracker{_pw_note}</p></div>')
+look = st.segmented_control("Picture", ["Engraving", "3D"], default="Engraving", required=True,
+                            key="open_look", label_visibility="collapsed",
+                            help="3D: a drawn brain you can turn, with a scan plane sweeping through it.")
+if look == "3D":
+    b3, q3 = st.columns([4.2, 1], vertical_alignment="center")
+    with b3:
+        three_views.brain3d(brain_scans(scans), key="brain3d", height=400)
+    with q3:
+        html(QR)
+else:
+    html('<div class="open-row"><div class="words">'
+         + svg_img(ROOT / "assets/banner.svg", "An engraved brain with a scan plane sweeping through it "
+                   "and twenty dots for twenty scans")
+         + f'</div>{QR}</div>')
 html('<p class="lede">Dan has a brain tumor and has shared his data publicly. We measured his 20 '
      'brain scans the same way and found a slow rise too small to see from one scan to the next.</p>')
 html(f'<div class="note"><b>{DISCLAIMER}</b> Results go to Dan\'s family through the organizers, as '
