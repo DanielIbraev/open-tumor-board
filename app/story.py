@@ -55,8 +55,8 @@ button, summary {{ font-family: {SERIF} !important; }}
 .stMarkdown p, .stMarkdown li {{ font-size: 1.08rem; line-height: 1.6; }}
 /* page width: wide enough for the charts, with even margins; prose kept to a readable line length */
 .block-container, [data-testid="stMainBlockContainer"] {{ max-width: 1180px !important; margin: 0 auto;
-  padding: 2.4rem 2.5rem 3rem !important; }}
-@media (max-width: 700px) {{ .block-container, [data-testid="stMainBlockContainer"] {{ padding: 1.6rem 1rem 2.5rem !important; }} }}
+  padding: 3.6rem 2.5rem 3rem !important; }}   /* clears the page bar, like the Tracker */
+@media (max-width: 700px) {{ .block-container, [data-testid="stMainBlockContainer"] {{ padding: 3.8rem 1rem 2.5rem !important; }} }}
 [data-testid="stExpander"] table {{ display: block; overflow-x: auto; max-width: 100%; }}
 .stMarkdown > div > p, .lede, .note {{ max-width: 50rem; }}
 .card p {{ max-width: none; }}
