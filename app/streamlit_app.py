@@ -1,4 +1,4 @@
-"""open-tumor-board: the entry point. Sets up the page, checks the password if one is set, and
+"""Parallax: the entry point. Sets up the page, checks the password if one is set, and
 shows two tabs:
 
   - The finding (story.py): the walkthrough of analysis 02, in one scroll.
@@ -18,7 +18,7 @@ import streamlit as st
 DISCLAIMER = "Research prototype. Not medical advice."
 CREDIT = "Data: Dan S. / openastrocytoma.com"
 
-st.set_page_config(page_title="open-tumor-board · Dan's MRI trend", page_icon="🧠",
+st.set_page_config(page_title="Parallax · Dan's MRI trend", page_icon="🧠",
                    layout="wide", initial_sidebar_state="collapsed")
 
 
@@ -38,7 +38,7 @@ def gate(password: str) -> None:
     """Stop every tab until the right password is entered (kept for this browser session)."""
     if st.session_state.get("unlocked"):
         return
-    st.caption("Sundai Hack 153 · open-tumor-board")
+    st.caption("Sundai Hack 153 · Parallax")
     st.markdown("## Dan's MRI trend")
     st.markdown("This page is shared for review. Enter the password you were given.")
     with st.form("unlock"):

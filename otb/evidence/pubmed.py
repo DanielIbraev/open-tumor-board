@@ -21,7 +21,7 @@ _LAST = [0.0]
 
 
 def _get(endpoint: str, params: dict, timeout: int = 20) -> requests.Response:
-    params = {**params, "tool": "open-tumor-board", "email": os.getenv("NCBI_EMAIL", "")}
+    params = {**params, "tool": "parallax", "email": os.getenv("NCBI_EMAIL", "")}
     if os.getenv("NCBI_API_KEY"):
         params["api_key"] = os.environ["NCBI_API_KEY"]
     wait = 0.11 if os.getenv("NCBI_API_KEY") else 0.35   # 10/s with key, 3/s without

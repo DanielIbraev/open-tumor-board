@@ -353,7 +353,7 @@ steps = tc.step_table(s, a.get("mdc", float("nan")))
 # ---------- header ------------------------------------------------------------------------------
 post = series[series["day"] >= 0]
 head.markdown(f"""<div class="tk-head"><div>
-<div class="tk-eyebrow">open-tumor-board · Tracker</div>
+<div class="tk-eyebrow">Parallax · Tracker</div>
 <div class="tk-title">MRI trend tracker</div>
 <div class="tk-sub"><b>{case[0].upper() + case[1:]}</b> · surgery {surgery:%d %b %Y} · {len(post)} scans after surgery,
 last {on_date(post['day'].max()):%d %b %Y}</div></div>

@@ -1,11 +1,14 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="An engraved drawing of a brain with lettered lobes, a scan plane sweeping through it, the title open-tumor-board, and twenty dots for twenty scans" width="100%">
+  <img src="assets/banner.svg" alt="An engraved drawing of a brain with lettered lobes, a scan plane sweeping through it, the title Parallax, and twenty dots for twenty scans" width="100%">
 </p>
 
 > [!WARNING]
 > Research prototype, not medical advice. Anything we find goes to Dan's family through the hack organizers, as a question for his doctors. Data: Dan S. / [openastrocytoma.com](https://openastrocytoma.com)
 
 ## What this is
+
+**Parallax** is how astronomers spot a tiny shift: compare views taken at different times. We do the same with one patient's 20 brain MRIs.
+
 
 Dan has a brain tumor. Surgeons removed most of it in December 2023, and he has had several treatments since. Every few months he gets an MRI, a radiologist compares it with earlier scans, and so far no report has found progression.
 

@@ -1,4 +1,4 @@
-# CLAUDE.md: open-tumor-board (Sundai Hack 153, Dan S. astrocytoma case)
+# CLAUDE.md: Parallax (Sundai Hack 153, Dan S. astrocytoma case)
 
 Read this file, then `docs/CASE.md`, `docs/METHODS.md` and `docs/DATA_TERMS.md` before doing anything.
 

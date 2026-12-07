@@ -402,7 +402,7 @@ def banner() -> str:
 
     tx = 640
     body.append(text(tx, 86, "PLATE I · SUNDAI HACK 153", 14, INK_SOFT, extra=f' letter-spacing="3.5" class="r"{at(0.2)}'))
-    body.append(text(tx - 3, 152, "open-tumor-board", 66, INK, bold=True, extra=f' class="r"{at(0.35, 1.2)}'))
+    body.append(text(tx - 3, 152, "Parallax", 66, INK, bold=True, extra=f' class="r"{at(0.35, 1.2)}'))
     body.append(f'<path class="d" pathLength="1" d="M{tx + 270} 172H{tx}" stroke="{INK}" stroke-width="0.9"{at(0.8)}/>'
                 f'<path class="d" pathLength="1" d="M{tx + 270} 172H{tx + 540}" stroke="{INK}" stroke-width="0.9"{at(0.8)}/>'
                 f'<path class="p" d="M{tx + 270} 165l7 7-7 7-7-7z" fill="{OXBLOOD}"{at(0.7)}/>')

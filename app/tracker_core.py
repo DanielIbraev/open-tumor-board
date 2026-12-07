@@ -284,7 +284,7 @@ def report_markdown(name: str, measure: str, unit: str, view: View, a: dict, ste
     hand = ", ".join(f"{on_date(d, view.surgery)} ({st_by_day.get(d, 'changed')})" for d in sorted(view.toggled))
     lines = [f"# MRI trend summary: {name}", "",
              f"**{DISCLAIMER}** A question for the care team, not a diagnosis. {CREDIT if name.startswith('Dan') else ''}".rstrip(),
-             "", f"Made {made:%d %b %Y} with open-tumor-board (Tracker).", "",
+             "", f"Made {made:%d %b %Y} with Parallax (Tracker).", "",
              "## Settings", "",
              f"- Measure: {measure}",
              f"- Counting starts {view.settle} days after surgery",
