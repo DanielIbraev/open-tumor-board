@@ -133,7 +133,7 @@ def _kpis(at) -> str:
 
 
 def _answer(at) -> str:
-    m = next(m.value for m in at.markdown if 'class="tk-answer"' in m.value)
+    m = next(m.value for m in at.markdown if 'class="tk-answer' in m.value)
     return " ".join(re.sub("<[^>]+>", " ", m).split())
 
 
@@ -188,3 +188,24 @@ def test_first_tab_shows_the_qr_code_to_the_tracker():
     at.run()
     card = next(m.value for m in at.markdown if 'class="qr"' in m.value)
     assert "Scan to open the Tracker" in card and "Password in the chat" not in card   # no password set
+
+
+def _chart_payload(at) -> dict:
+    el = next(e for e in at.get("bidi_component") if e.proto.component_name == "otb_trend_chart")
+    return json.loads(el.proto.json)
+
+
+def test_animated_chart_gets_the_same_numbers_and_follows_clicks():
+    at = testing.AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.switch_page("tracker.py").run()
+    p = _chart_payload(at)
+    used = [q for q in p["pts"] if q["label"] == tc.USED]
+    assert len(used) == 12 and len(p["line"]) == 40 and p["paths"] and p["r90"]
+    assert p["x0"] < min(q["d"] for q in p["pts"]) and p["ytop"] > max(q["v"] for q in p["pts"])
+    first = next(q for q in p["pts"] if q["d"] == 180)
+    assert first["c"] and first["alt"]["sh"] == "x"           # one click would take it out
+    at.multiselect(key="toggled_Dan S.").select(180).run()      # what that click does
+    q = _chart_payload(at)
+    assert next(x for x in q["pts"] if x["d"] == 180)["label"] == tc.LEFT_OUT
+    assert q["line"] != p["line"]                               # the trend the chart animates to

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -25,11 +26,13 @@ sys.path.insert(0, str(ROOT / "app"))
 import otb.mri_trend  # noqa: E402
 import tracker_core  # noqa: E402
 import widgets  # noqa: E402
+import trend_chart  # noqa: E402
 
 # Same reason as story.py: Streamlit Cloud can keep stale copies of imported modules after a pull.
 importlib.reload(otb.mri_trend)
 importlib.reload(widgets)
 importlib.reload(tracker_core)
+importlib.reload(trend_chart)
 tc = tracker_core
 mt = otb.mri_trend
 
@@ -141,6 +144,21 @@ table.tk-table {{ border-collapse: collapse; width: 100%; font-size: .87rem; min
 @media (max-width: 1050px) {{ .tk-answer {{ min-height: 8.4rem; }} }}
 .tk-hint .short {{ display: none; }}
 
+/* small motion, in the same spirit as the first tab: a section rises in when you switch to it, and a
+   number that just changed (after a click or a setting) lights up for a moment */
+@property --vc {{ syntax: "<color>"; inherits: true; initial-value: {GREY}; }}
+.tk-answer {{ transition: --vc .6s ease; }}
+[class*="st-key-sec_"] {{ animation: tk-rise .35s ease both; }}
+@keyframes tk-rise {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: none; }} }}
+.tk-answer.chg0 > div {{ animation: tk-txtA .5s ease both; }} .tk-answer.chg1 > div {{ animation: tk-txtB .5s ease both; }}
+@keyframes tk-txtA {{ from {{ opacity: .15; transform: translateY(4px); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes tk-txtB {{ from {{ opacity: .15; transform: translateY(4px); }} to {{ opacity: 1; transform: none; }} }}
+.tk-kpi.chg0 {{ animation: tk-tileA 1.2s ease; }} .tk-kpi.chg1 {{ animation: tk-tileB 1.2s ease; }}
+.tk-kpi.chg0 .v {{ animation: tk-txtA .5s ease both; }} .tk-kpi.chg1 .v {{ animation: tk-txtB .5s ease both; }}
+@keyframes tk-tileA {{ 0%, 25% {{ border-color: {INDIGO}66; box-shadow: 0 0 0 3px {INDIGO}14; }} 100% {{ border-color: {RULE}; box-shadow: none; }} }}
+@keyframes tk-tileB {{ 0%, 25% {{ border-color: {INDIGO}66; box-shadow: 0 0 0 3px {INDIGO}14; }} 100% {{ border-color: {RULE}; box-shadow: none; }} }}
+@media (prefers-reduced-motion: reduce) {{ [class*="st-key-sec_"], .tk-answer > div, .tk-kpi, .tk-kpi .v {{ animation: none !important; }} }}
+
 /* phones: the answer and the chart first, then the tiles, the settings and the sections */
 @media (max-width: 640px) {{
   [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has(.tk-kpis) {{ order: 1; }}
@@ -204,12 +222,12 @@ scans = load(SCANS_CSV.stat().st_mtime)
 # show under "Next scans", so keep their values while another section is open.
 for k in [k for k in st.session_state.keys() if str(k).startswith("wi_")]:
     st.session_state[k] = st.session_state[k]
-st.session_state.setdefault("chart_ver", 0)
+st.session_state["tk_run"] = st.session_state.get("tk_run", 0) + 1   # alternates the "just changed" marker
 st.session_state.setdefault("wi_on", False)
 st.session_state.setdefault("wi_count", False)
 st.session_state.setdefault("wi_k", 1)
 
-head = st.empty()
+head = st.container()      # a container, not st.empty(): an empty slot blanks while the page reruns
 
 # ---------- controls ----------------------------------------------------------------------------
 with st.container(border=True, key="controls"):
@@ -288,23 +306,16 @@ def chart_key() -> str:
 def on_chart_click() -> None:
     """A click on a scan flips it: in the trend -> left out, left out -> back in.
 
-    Each dot's id is "day:version", and the version moves on after every click. So clicking the
-    same dot again is always a new selection (and a new event), while the chart itself stays put."""
+    The chart sends the scan's day once per click. The chart stays on the page and animates to
+    the new numbers when they come back."""
     ev = st.session_state.get(chart_key()) or {}
-    picked = (ev.get("selection") or {}).get("pick") or []
-    flipped = set(st.session_state.get(TKEY, []))
-    ok = set(st.session_state.get("tk_valid", []))
-    ver = str(st.session_state.chart_ver)
-    for p in picked:
-        try:
-            day, v = str(p.get("uid")).split(":")
-            d = int(day)
-        except (AttributeError, TypeError, ValueError):
-            continue
-        if v == ver and d in ok:
-            flipped ^= {d}
-    st.session_state[TKEY] = sorted(flipped)
-    st.session_state.chart_ver += 1
+    try:
+        d = int(ev.get("flip"))
+    except (TypeError, ValueError):
+        return
+    if d not in set(st.session_state.get("tk_valid", [])):
+        return
+    st.session_state[TKEY] = sorted(set(st.session_state.get(TKEY, [])) ^ {d})
 
 
 # ---------- page skeleton: filled once everything is computed ------------------------------------
@@ -370,7 +381,17 @@ else:
         more += (f" About <b>{a['k90']} more scans (around {a['by90']:%b %Y})</b> tell whether it keeps "
                      "going or levels off.")
     sentence += f'<span class="more">{more}</span>'
-answer_slot.markdown(f'<div class="tk-answer" style="--vc:{vc}"><span class="tag">{vt}</span>'
+def changed(name: str, value: str) -> str:
+    """' chg0' or ' chg1' when this value differs from the last run, so its CSS animation plays.
+    The name alternates from run to run, which makes the browser restart the animation each time."""
+    prev = st.session_state.setdefault("tk_prev", {})
+    was, prev[name] = prev.get(name), value
+    if was is None or was == value:
+        return ""
+    return f" chg{st.session_state.tk_run % 2}"
+
+
+answer_slot.markdown(f'<div class="tk-answer{changed("answer", sentence)}" style="--vc:{vc}"><span class="tag">{vt}</span>'
                      f'<div>{sentence}</div></div>', unsafe_allow_html=True)
 
 
@@ -464,8 +485,8 @@ if "slope" in a:
 else:
     tiles = [("Scans in the trend", f'{a["n"]}<small>of {a["n_post"]}</small>', strip_svg(real_st), other)]
 tiles_slot.markdown('<div class="tk-kpis">' + "".join(
-    f'<div class="tk-kpi"><div class="l">{l}</div><div class="v">{v}</div>{p}<div class="s">{d}</div></div>'
-    for l, v, p, d in tiles) + "</div>", unsafe_allow_html=True)
+    f'<div class="tk-kpi{changed("tile_" + l, v)}"><div class="l">{l}</div><div class="v">{v}</div>{p}'
+    f'<div class="s">{d}</div></div>' for l, v, p, d in tiles) + "</div>", unsafe_allow_html=True)
 
 
 # ---------- the chart ---------------------------------------------------------------------------
@@ -496,14 +517,13 @@ def y_top() -> float:
 
 
 def build_chart() -> alt.LayerChart:
-    """The main chart, in Vega-Lite: a click on a scan is a native event there, so clicking a dot
-    reliably flips it in or out of the trend (on a phone, a tap does the same)."""
+    """The chart in Vega-Lite, for the downloadable report. The page itself draws the same layers
+    with trend_chart (see chart_data), which animates when a scan is clicked."""
     shown = s if show_early else s[(s["day"] >= settle - 1) | s["what_if"] | s["status"].eq(tc.ADDED)]
     pts = pd.DataFrame({"date": [ts(d) for d in shown["day"]], "value": shown["value"].to_numpy(),
                         "status": shown["status"].to_numpy(), "day": shown["day"].astype(int).to_numpy(),
                         "notes": shown["flags"].fillna("").to_numpy(),
-                        "action": [CLICK[k] for k in shown["status"]],
-                        "uid": [f"{int(d)}:{st.session_state.chart_ver}" for d in shown["day"]]})
+                        "action": [CLICK[k] for k in shown["status"]]})
     layers, ys = [], list(pts["value"])
     if "slope" in a:
         u = s[s["used"]]
@@ -570,8 +590,7 @@ def build_chart() -> alt.LayerChart:
             layers.append(alt.Chart(tx).mark_text(angle=270, align="right", baseline="bottom", dx=-4, dy=-3,
                                                   fontSize=10, color=PLUM)
                           .encode(x="date:T", y=alt.datum(ytop), text="label:N"))
-    pick = alt.selection_point(name="pick", fields=["uid"], on="click", clear=False, empty=False)
-    layers.append(alt.Chart(pts).mark_point(filled=True, strokeWidth=2.2, opacity=1, cursor="pointer").encode(
+    layers.append(alt.Chart(pts).mark_point(filled=True, strokeWidth=2.2, opacity=1).encode(
         x=alt.X("date:T", title=None, axis=alt.Axis(format="%b %Y", tickCount={"interval": "month", "step": 4}, labelOverlap="greedy", labelColor=INK_SOFT, tickColor=RULE,
                                                     domainColor=RULE, gridColor="#F0EADF", labelFontSize=11)),
         y=alt.Y("value:Q", title=unit, scale=alt.Scale(domain=[0, ytop], nice=False),
@@ -586,12 +605,94 @@ def build_chart() -> alt.LayerChart:
         size=alt.Size("status:N", scale=alt.Scale(domain=DOMAIN, range=[150, 150, 130, 90, 50, 120, 380]), legend=None),
         tooltip=[alt.Tooltip("date:T", title="Scan", format="%d %b %Y"),
                  alt.Tooltip("value:Q", title=unit, format=f".{nd}f"), alt.Tooltip("status:N", title="Status"),
-                 alt.Tooltip("notes:N", title="Notes"), alt.Tooltip("action:N", title=" ")],
-    ).add_params(pick))
+                 alt.Tooltip("notes:N", title="Notes")],
+    ))
     return (alt.layer(*layers).properties(height=430)
             .configure(font="Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", background=CARD)
             .configure_view(strokeWidth=0)
             .configure_axis(grid=True, labelFont="Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"))
+
+
+STYLE = {tc.USED: (INDIGO, "#FFFFFF", "circle", 150), tc.ADDED: (INDIGO, OCHRE, "circle", 150),
+         tc.ROUGH: (CARD, OCHRE, "circle", 130), tc.SETTLING: (CARD, GREY, "circle", 90),
+         tc.BEFORE: (GREY, GREY, "diamond", 50), tc.LEFT_OUT: (GREY, GREY, "x", 120),
+         tc.WHAT_IF: (PLUM, PLUM, "star", 380)}
+
+
+def _style(status: str) -> dict:
+    f_, s_, sh, z = STYLE[status]
+    return {"f": f_, "s": s_, "sh": sh, "z": z}
+
+
+def _rows(xs, *cols) -> list[list[float]]:
+    return [[round(float(x), 2)] + [round(float(c[i]), 4) for c in cols] for i, x in enumerate(xs)]
+
+
+def chart_data() -> dict:
+    """Everything the animated chart draws, in days since surgery. Same layers as build_chart()."""
+    shown = s if show_early else s[(s["day"] >= settle - 1) | s["what_if"] | s["status"].eq(tc.ADDED)]
+    flips = set(flipped)
+    after = {}                               # each dot's look after one more click, shown at once
+    for d in shown["day"]:
+        d = int(d)
+        if d in valid and not shown.loc[shown["day"] == d, "what_if"].any():
+            alt_s = tc.label(series, replace(view, toggled=frozenset(flips ^ {d})))
+            after[d] = alt_s.loc[alt_s["day"] == d, "status"].iloc[0]
+    pts = []
+    for _, r in shown.iterrows():
+        d = int(r["day"])
+        clickable = d in after
+        pts.append({"d": d, "v": round(float(r["value"]), 4), "st": _style(r["status"]), "label": r["status"],
+                    "notes": "" if pd.isna(r["flags"]) else str(r["flags"]).replace(";", ", ").replace("_", " "),
+                    "act": CLICK[r["status"]], "c": clickable,
+                    "alt": _style(after[d]) if clickable else None})
+    out = {"h": 430, "unit": unit, "nd": nd, "surgery": f"{surgery:%Y-%m-%d}", "pts": pts,
+           "line": None, "band": None, "fan": None, "paths": None, "r90": None, "healthy": None, "tx": []}
+    days = [p["d"] for p in pts]
+    if "slope" in a:
+        u = s[s["used"]]
+        d0, d1 = float(u["day"].min()), float(u["day"].max())
+        grid = np.linspace(d0, d1, 40)
+        yl = np.array([mt.line_at(a["line"], d) for d in grid])
+        out["line"] = _rows(grid, yl)
+        if show_band and np.isfinite(a["band"]):
+            out["band"] = _rows(grid, yl - a["band"], yl + a["band"])
+        if show_fan:
+            yrs = u["day"].to_numpy(float) / 365.25
+            xm, ym = float(np.median(yrs)), float(np.median(u["value"]))
+            out["fan"] = _rows(grid, ym + a["lo"] * (grid / 365.25 - xm), ym + a["hi"] * (grid / 365.25 - xm))
+        if show_paths and a["rows"]:
+            k = min(a["k90"] or 8, 12)
+            fd = np.linspace(a["today"], a["today"] + k * a["every"], 20)
+            out["paths"] = {"today": _rows([d1, a["today"]], [yl[-1], a["level"]]),
+                            "rise": _rows(fd, a["level"] + a["slope"] * (fd - a["today"]) / 365.25),
+                            "level": _rows(fd, np.full_like(fd, a["level"]))}
+            days += [float(fd[-1])]
+            if a["k90"] and a["k90"] <= 12:
+                out["r90"] = {"d": round(float(a["today"] + a["k90"] * a["every"]), 2),
+                              "label": f"90% sure · {a['by90']:%b %Y}"}
+    if show_healthy and shown["mirror"].notna().any():
+        h = shown[~shown["what_if"] & (shown["day"] >= 0) & shown["mirror"].notna()]
+        out["healthy"] = _rows(h["day"], h["mirror"].to_numpy())
+    if show_tx and source == "Dan S.":
+        groups: list[list] = []
+        for name, months in widgets.TREATMENTS:
+            d = months * widgets.DAYS_PER_MONTH
+            if not show_early and d < settle - 1:
+                continue
+            if groups and d - groups[-1][1][-1] < 62:
+                groups[-1][0] += f" · {name}"
+                groups[-1][1].append(d)
+            else:
+                groups.append([name, [d]])
+        out["tx"] = [{"d": round(d, 2), "label": name if j == 0 else ""}
+                     for name, ds in groups for j, d in enumerate(ds)]
+        days += [t["d"] for t in out["tx"]]
+    lo, hi = min(days), max(days)
+    pad = (hi - lo) * .03 or 10
+    out["x0"], out["x1"] = round(lo - pad, 2), round(hi + pad, 2)
+    out["ytop"] = y_top()
+    return out
 
 
 def swatch(kind: str, c: str) -> str:
@@ -619,8 +720,7 @@ with chart_head:
          f'<span class="short">Tap a dot to take it out, or put it back</span></span></div>'
          '<div class="tk-legend">' + "".join(f"<span>{swatch(k, c)}{t}</span>" for k, c, t in legend) + "</div>")
 with chart_slot:
-    st.altair_chart(chart, key=chart_key(), on_select=on_chart_click, selection_mode=["pick"], theme=None,
-                    width="stretch")
+    trend_chart.trend_chart(chart_data(), key=chart_key(), on_flip=on_chart_click, height=430)
 
 
 def vega_snippet(c: alt.LayerChart) -> str:
@@ -803,7 +903,7 @@ def data_section() -> None:
                            icon=":material/download:", key="tmpl2")
 
 
-with sec_box:
+with sec_box, st.container(key=f"sec_{SECTIONS.index(section)}"):
     {"Scans": scans_section, "Next scans": next_section, "Checks": checks_section,
      "Report": report_section, "Your data": data_section}[section]()
 
