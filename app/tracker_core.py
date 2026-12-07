@@ -330,7 +330,7 @@ def report_markdown(name: str, measure: str, unit: str, view: View, a: dict, ste
               "Theil-Sen trend (a median of the slopes between every pair of scans) with its 95% range; "
               "smallest real change from the spread of scan-to-scan differences; a shuffle test that breaks "
               "any link between time and value; leave-one-out. Method: docs/METHODS.md in "
-              "https://github.com/DanielIbraev/open-tumor-board", "",
+              "https://github.com/DanielIbraev/parallax", "",
               f"{DISCLAIMER} {CREDIT if name.startswith('Dan') else ''}".rstrip()]
     return "\n".join(lines)
 

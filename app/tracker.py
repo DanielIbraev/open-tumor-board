@@ -908,5 +908,5 @@ with sec_box, st.container(key=f"sec_{SECTIONS.index(section)}"):
      "Report": report_section, "Your data": data_section}[section]()
 
 html(f'<div class="tk-foot">{tc.DISCLAIMER} A question for the care team, not a diagnosis. '
-     f'{tc.CREDIT} · <a href="https://github.com/DanielIbraev/open-tumor-board" target="_blank">'
+     f'{tc.CREDIT} · <a href="https://github.com/DanielIbraev/parallax" target="_blank">'
      'method and code</a></div>')

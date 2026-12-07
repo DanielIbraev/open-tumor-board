@@ -37,7 +37,7 @@ RESULTS = ROOT / "results"
 KS_PATH = ROOT / "runs/02_mri_trend.ks.json"
 DISCLAIMER = "Research prototype. Not medical advice."
 CREDIT = "Data: Dan S. / openastrocytoma.com"
-REPO = "https://github.com/DanielIbraev/open-tumor-board"
+REPO = "https://github.com/DanielIbraev/parallax"
 SURGERY = "2023-12-28"  # docs/CASE.md; days_since_surgery counts from here
 
 # docs/STYLE.md
